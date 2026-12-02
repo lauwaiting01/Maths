@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>森林小動物的寶石果實大冒險 - 互動算柱版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: manipulation;
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      background: linear-gradient(180deg, #dcfce7 0%, #fef9c3 62%, #fde68a 100%);
+    }
+
+    /* 可愛綠色活頁筆記本卡片 (仿課本設計) */
+    .notebook-card {
+      background: linear-gradient(180deg, #f3fbf4 0%, #e7f6ea 100%);
+      border: 3px solid #86c79a;
+      border-top: 16px solid #86c79a;
+      border-radius: 18px;
+      box-shadow: 0 8px 20px rgba(34, 90, 56, 0.14), inset 0 2px 0 rgba(255, 255, 255, 0.85);
+      position: relative;
+      transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .notebook-holes {
+      position: absolute;
+      top: -12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-around;
+      pointer-events: none;
+    }
+
+    .notebook-hole {
+      width: 12px;
+      height: 7px;
+      background: #ffffff;
+      border-radius: 999px;
+      box-shadow: inset 0 1.5px 2px rgba(0,0,0,0.25);
+    }
+
+    /* ==================== 超巨型可點擊填空方格 ==================== */
+    .blank-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(58px, 6.2vw, 102px);
+      height: clamp(44px, 5.8vh, 72px);
+      padding: 0 4px;
+      margin: 0 clamp(2px, 0.3vw, 5px);
+      background: #ffffff;
+      border: 3.5px solid #65a37e;
+      border-radius: 14px;
+      font-size: clamp(26px, 3.1vw, 46px);
+      font-weight: 900;
+      color: #0f172a;
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.14s, background-color 0.14s, width 0.22s ease;
+      vertical-align: middle;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.07);
+      position: relative;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .blank-box.wide {
+      width: clamp(72px, 7.6vw, 124px);
+    }
+
+    /* 當算柱隱藏時，筆記本變寬，填空方格也隨之更寬大 */
+    .notebook-expanded .blank-box {
+      width: clamp(68px, 7.2vw, 114px);
+    }
+    .notebook-expanded .blank-box.wide {
+      width: clamp(84px, 8.6vw, 136px);
+    }
+
+    /* 當前選中焦點格子：亮黃色發光外框與跳動游標 */
+    .blank-box.active {
+      border-color: #f97316;
+      background: #fef9c3;
+      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.68), 0 0 14px rgba(249, 115, 22, 0.48);
+      transform: scale(1.06);
+      z-index: 10;
+    }
+
+    .blank-box.active:empty::after {
+      content: '';
+      width: 4px;
+      height: 62%;
+      background: #ea580c;
+      border-radius: 2px;
+      animation: blinkCursor 0.85s infinite;
+    }
+
+    /* 答對狀態：綠框打勾 */
+    .blank-box.correct {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+    }
+
+    .blank-box.correct::after {
+      content: '✓';
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 22px;
+      height: 22px;
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 900;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    /* 答錯狀態：紅框晃動 */
+    .blank-box.wrong {
+      background: #ffe4e6;
+      border-color: #e11d48;
+      color: #9f1239;
+      animation: shakeBox 0.42s ease-in-out;
+    }
+
+    /* 未填提醒 */
+    .blank-box.empty-warn {
+      border-color: #f59e0b;
+      background: #fef3c7;
+      animation: shakeBox 0.42s ease-in-out;
+    }
+
+    /* 題目 2 行超巨型字體 */
+    .question-line {
+      font-size: clamp(26px, 3vw, 46px);
+      font-weight: 900;
+      line-height: 1.2;
+      white-space: nowrap;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+    }
+
+    .notebook-expanded .question-line {
+      font-size: clamp(30px, 3.4vw, 52px);
+    }
+
+    /* ==================== 互動式十位/個位雙柱算柱樣式 (左下方 1/3 區專用) ==================== */
+    .abacus-panel {
+      transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1), padding 0.25s ease;
+      touch-action: none;
+    }
+
+    .abacus-rod-zone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      border-radius: 10px;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+    }
+
+    .abacus-rod-zone.drag-over-tens {
+      background-color: rgba(14, 165, 233, 0.2);
+      box-shadow: inset 0 0 0 2.5px #0284c7;
+    }
+
+    .abacus-rod-zone.drag-over-ones {
+      background-color: rgba(249, 115, 22, 0.2);
+      box-shadow: inset 0 0 0 2.5px #ea580c;
+    }
+
+    .abacus-rod-pole {
+      position: absolute;
+      bottom: 0;
+      top: 4px;
+      width: 6px;
+      background: linear-gradient(90deg, #1e293b 0%, #64748b 50%, #0f172a 100%);
+      border-radius: 999px 999px 0 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .abacus-bead-stack {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      width: 100%;
+      padding-bottom: 1px;
+    }
+
+    /* 算柱上的立體橢圓珠子（適配左下方 33.33dvh 高度，最多 9 顆不溢出） */
+    .rod-bead {
+      width: clamp(42px, 4.8vw, 72px);
+      height: clamp(9px, 1.48vh, 15px);
+      border-radius: 999px;
+      margin-top: -1px;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+      touch-action: none;
+      cursor: grab;
+      position: relative;
+    }
+
+    .rod-bead:active {
+      cursor: grabbing;
+    }
+
+    .rod-bead.tens {
+      background: radial-gradient(ellipse at 35% 30%, #7dd3fc 0%, #0ea5e9 45%, #0369a1 100%);
+      border: 1px solid #075985;
+      box-shadow: 0 1px 2px rgba(3, 105, 161, 0.35);
+    }
+
+    .rod-bead.ones {
+      background: radial-gradient(ellipse at 35% 30%, #fed7aa 0%, #f97316 45%, #c2410c 100%);
+      border: 1px solid #9a3412;
+      box-shadow: 0 1px 2px rgba(194, 65, 12, 0.35);
+    }
+
+    .rod-bead.pop-in {
+      animation: beadDropIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 珠子盤裡的可拖拉來源珠子 */
+    .tray-bead {
+      width: clamp(48px, 5.4vw, 82px);
+      height: clamp(22px, 3.2vh, 34px);
+      border-radius: 999px;
+      cursor: grab;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(13px, 1.35vw, 18px);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease;
+    }
+
+    .tray-bead:active {
+      transform: scale(0.94);
+      cursor: grabbing;
+    }
+
+    .tray-bead.tens {
+      background: radial-gradient(ellipse at 35% 28%, #7dd3fc 0%, #0284c7 55%, #075985 100%);
+      border: 2px solid #0369a1;
+      box-shadow: 0 4px 0 #075985, 0 5px 8px rgba(2, 132, 199, 0.28);
+    }
+
+    .tray-bead.ones {
+      background: radial-gradient(ellipse at 35% 28%, #fde68a 0%, #f59e0b 52%, #b45309 100%);
+      border: 2px solid #b45309;
+      box-shadow: 0 4px 0 #92400e, 0 5px 8px rgba(217, 119, 6, 0.28);
+    }
+
+    /* 跟隨手指拖曳的幽靈珠子 */
+    .drag-ghost-bead {
+      position: fixed;
+      width: 68px;
+      height: 28px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(1.15);
+      opacity: 0.92;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .drag-ghost-bead.tens {
+      background: radial-gradient(ellipse at 35% 28%, #bae6fd 0%, #0ea5e9 55%, #0369a1 100%);
+      border: 2.5px solid #ffffff;
+    }
+
+    .drag-ghost-bead.ones {
+      background: radial-gradient(ellipse at 35% 28%, #fef08a 0%, #f97316 55%, #c2410c 100%);
+      border: 2.5px solid #ffffff;
+    }
+
+    /* 算柱底座（參考圖片：白底黑框、上方十位/個位、下方計數方格） */
+    .abacus-base-table {
+      width: 100%;
+      border: 2.5px solid #334155;
+      background: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* ==================== 下方 1/3 超大型立體果凍按鍵 ==================== */
+    .jelly-btn {
+      border-radius: 16px;
+      font-weight: 900;
+      transition: transform 0.07s ease, box-shadow 0.07s ease;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      line-height: 1.05;
+      text-align: center;
+    }
+
+    .jelly-btn:active {
+      transform: translateY(4px) scale(0.97);
+    }
+
+    .num-key {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      color: #0f172a;
+      box-shadow: 0 5px 0 #94a3b8, 0 7px 12px rgba(15, 23, 42, 0.14);
+      font-size: clamp(38px, 4.5vw, 68px);
+    }
+
+    .num-key:active {
+      box-shadow: 0 1px 0 #94a3b8;
+      background: #fef08a;
+    }
+
+    .action-del {
+      background: linear-gradient(180deg, #fecdd3 0%, #fda4af 100%);
+      color: #881337;
+      box-shadow: 0 5px 0 #e11d48, 0 7px 12px rgba(225, 29, 72, 0.2);
+      font-size: clamp(18px, 2.1vw, 30px);
+    }
+    .action-del:active { box-shadow: 0 1px 0 #e11d48; }
+
+    .action-abacus-on {
+      background: linear-gradient(180deg, #bae6fd 0%, #7dd3fc 100%);
+      color: #0c4a6e;
+      box-shadow: 0 5px 0 #0284c7, 0 7px 12px rgba(2, 132, 199, 0.22);
+      font-size: clamp(18px, 2.1vw, 30px);
+    }
+    .action-abacus-on:active { box-shadow: 0 1px 0 #0284c7; }
+
+    .action-abacus-off {
+      background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+      color: #1e293b;
+      box-shadow: 0 5px 0 #64748b, 0 7px 12px rgba(71, 85, 105, 0.2);
+      font-size: clamp(18px, 2.1vw, 30px);
+    }
+    .action-abacus-off:active { box-shadow: 0 1px 0 #64748b; }
+
+    .action-hint {
+      background: linear-gradient(180deg, #fef08a 0%, #fde047 100%);
+      color: #713f12;
+      box-shadow: 0 5px 0 #ca8a04, 0 7px 12px rgba(202, 138, 4, 0.2);
+      font-size: clamp(18px, 2.1vw, 30px);
+    }
+    .action-hint:active { box-shadow: 0 1px 0 #ca8a04; }
+
+    .action-check {
+      background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%);
+      color: #ffffff;
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 5px 0 #15803d, 0 7px 14px rgba(22, 163, 74, 0.3);
+      font-size: clamp(22px, 2.5vw, 36px);
+    }
+    .action-check:active { box-shadow: 0 1px 0 #15803d; }
+
+    .action-next {
+      background: linear-gradient(180deg, #fb923c 0%, #f97316 100%);
+      color: #ffffff;
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 5px 0 #c2410c, 0 7px 14px rgba(234, 88, 12, 0.32);
+      font-size: clamp(22px, 2.5vw, 36px);
+      animation: pulseNext 1.35s infinite;
+    }
+    .action-next:active { box-shadow: 0 1px 0 #c2410c; }
+
+    @keyframes blinkCursor {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    @keyframes beadDropIn {
+      0% { transform: translateY(-28px) scale(1.15); opacity: 0.4; }
+      70% { transform: translateY(2px) scale(0.96); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    @keyframes shakeBox {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    @keyframes pulseNext {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.025); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .float-anim {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    /* ==================== 立體青綠色數學數粒樣式 (仿課本 3D 積木) ==================== */
+    .cube-unit {
+      width: clamp(13px, 1.35vw, 20px);
+      height: clamp(11px, 1.45vh, 17px);
+      background: #b5d645;
+      border: 1.5px solid #263310;
+      position: relative;
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+
+    /* 3D 頂面 */
+    .cube-unit.has-top::before {
+      content: '';
+      position: absolute;
+      top: -5px;
+      left: -1px;
+      width: 100%;
+      height: 4px;
+      background: #d9ee84;
+      border: 1.5px solid #263310;
+      border-bottom: none;
+      transform: skewX(-45deg);
+      transform-origin: bottom left;
+      box-sizing: content-box;
+    }
+
+    /* 3D 右側面 */
+    .cube-unit::after {
+      content: '';
+      position: absolute;
+      top: -1.5px;
+      right: -5px;
+      width: 4px;
+      height: 100%;
+      background: #8fb329;
+      border: 1.5px solid #263310;
+      border-left: none;
+      transform: skewY(-45deg);
+      transform-origin: top left;
+      box-sizing: content-box;
+    }
+
+    .ten-rod-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding-top: 5px;
+      padding-right: 5px;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .ten-rod-stack:active {
+      transform: scale(0.95);
+    }
+
+    .ten-rod-stack .cube-unit + .cube-unit {
+      margin-top: -1.5px;
+    }
+
+    .single-cube-item {
+      padding-top: 5px;
+      padding-right: 5px;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .single-cube-item:active {
+      transform: scale(0.92);
+    }
+
+    .confetti-piece {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 60;
+      animation: confettiFall 1.3s ease-out forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) rotate(540deg) scale(0.4); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 1. 故事開場畫面 (SVG 森林插畫 + 超巨型字體) ==================== -->
+  <div id="intro-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-between p-3 sm:p-5 bg-gradient-to-b from-emerald-100 via-lime-50 to-amber-100 overflow-hidden">
+    <h1 class="text-center font-black text-emerald-900 tracking-tight leading-tight drop-shadow-sm shrink-0"
+        style="font-size: clamp(40px, 5.2vw, 76px);">
+      🌲 森林小動物的寶石果實大冒險
+    </h1>
+
+    <div class="w-full max-w-[1380px] flex-1 my-2 bg-white/95 rounded-3xl border-4 border-emerald-400 shadow-xl p-3 sm:p-5 flex flex-row items-center gap-4 sm:gap-6 min-h-0">
+      <!-- 可愛 SVG 插畫：小兔子抱 10 顆藍寶石串 + 小松鼠捧單顆閃亮橙果實 + 魔法數字寶箱 -->
+      <div class="w-[37%] h-full flex items-center justify-center shrink-0">
+        <svg viewBox="0 0 400 265" class="w-full h-full max-h-[45vh] rounded-2xl bg-gradient-to-b from-sky-100 via-emerald-50 to-lime-200 border-2 border-emerald-300">
+          <circle cx="350" cy="42" r="22" fill="#fde047"/>
+          <ellipse cx="100" cy="245" rx="140" ry="42" fill="#86efac"/>
+          <ellipse cx="305" cy="248" rx="145" ry="46" fill="#4ade80"/>
+          <!-- 左側森林大樹 -->
+          <rect x="24" y="110" width="18" height="92" rx="5" fill="#92400e"/>
+          <circle cx="33" cy="94" r="36" fill="#22c55e"/>
+          <circle cx="54" cy="112" r="22" fill="#16a34a"/>
+
+          <!-- 魔法數字寶箱 -->
+          <g transform="translate(262, 128)">
+            <rect x="0" y="25" width="94" height="60" rx="10" fill="#b45309" stroke="#78350f" stroke-width="3.5"/>
+            <path d="M-4 28 Q47 -8 98 28 Z" fill="#d97706" stroke="#78350f" stroke-width="3.5"/>
+            <rect x="35" y="22" width="24" height="26" rx="5" fill="#facc15" stroke="#854d0e" stroke-width="3"/>
+            <text x="47" y="69" text-anchor="middle" font-size="22" font-weight="900" fill="#fef08a">86</text>
+            <path d="M47 -20 L50 -8 L62 -5 L50 -2 L47 10 L44 -2 L32 -5 L44 -8 Z" fill="#fef08a"/>
+          </g>
+
+          <!-- 小兔子 (抱 10 顆串在一起的藍寶石串 = 十位) -->
+          <g transform="translate(62, 100)" class="float-anim">
+            <ellipse cx="22" cy="18" rx="8" ry="24" transform="rotate(-10 22 18)" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5"/>
+            <ellipse cx="22" cy="18" rx="4" ry="15" transform="rotate(-10 22 18)" fill="#fbcfe8"/>
+            <ellipse cx="46" cy="18" rx="8" ry="24" transform="rotate(10 46 18)" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5"/>
+            <ellipse cx="46" cy="18" rx="4" ry="15" transform="rotate(10 46 18)" fill="#fbcfe8"/>
+            <ellipse cx="34" cy="84" rx="23" ry="27" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5"/>
+            <circle cx="34" cy="48" r="23" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5"/>
+            <circle cx="26" cy="46" r="3" fill="#0f172a"/>
+            <circle cx="42" cy="46" r="3" fill="#0f172a"/>
+            <path d="M30 54 Q34 58 38 54" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <!-- 10顆藍寶石串 -->
+            <rect x="0" y="63" width="68" height="17" rx="8.5" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>
+            <circle cx="11" cy="71.5" r="4.5" fill="#bae6fd"/>
+            <circle cx="22.5" cy="71.5" r="4.5" fill="#bae6fd"/>
+            <circle cx="34" cy="71.5" r="4.5" fill="#bae6fd"/>
+            <circle cx="45.5" cy="71.5" r="4.5" fill="#bae6fd"/>
+            <circle cx="57" cy="71.5" r="4.5" fill="#bae6fd"/>
+            <text x="34" y="99" text-anchor="middle" font-size="15" font-weight="900" fill="#0369a1">10顆寶石串</text>
+          </g>
+
+          <!-- 小松鼠 (捧單顆閃亮橙果實 = 個位) -->
+          <g transform="translate(166, 116)">
+            <path d="M46 78 Q78 46 58 18 Q38 6 34 38" fill="#d97706" stroke="#92400e" stroke-width="2.5"/>
+            <ellipse cx="28" cy="74" rx="19" ry="23" fill="#f59e0b" stroke="#b45309" stroke-width="2.5"/>
+            <circle cx="28" cy="42" r="20" fill="#f59e0b" stroke="#b45309" stroke-width="2.5"/>
+            <circle cx="15" cy="24" r="6.5" fill="#d97706"/>
+            <circle cx="41" cy="24" r="6.5" fill="#d97706"/>
+            <circle cx="22" cy="40" r="2.8" fill="#0f172a"/>
+            <circle cx="34" cy="40" r="2.8" fill="#0f172a"/>
+            <!-- 單顆閃亮橙果實 -->
+            <circle cx="28" cy="68" r="11" fill="#f97316" stroke="#c2410c" stroke-width="2.5"/>
+            <circle cx="24" cy="64" r="3" fill="#fed7aa"/>
+            <path d="M28 57 Q34 50 39 54" stroke="#16a34a" stroke-width="3" fill="none"/>
+            <text x="28" y="96" text-anchor="middle" font-size="15" font-weight="900" fill="#9a3412">單顆橙果實</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 溫馨故事文字 -->
+      <div class="flex-1 flex flex-col justify-center space-y-3 text-slate-900 font-black leading-snug"
+           style="font-size: clamp(24px, 2.8vw, 40px);">
+        <p>
+          森林小動物發現了 <span class="text-amber-600">10 個魔法寶箱</span>！
+        </p>
+        <p>
+          把寶箱數字拆成<span class="text-sky-700 bg-sky-100 px-2 rounded-xl">💎十位（10顆一串）</span>和<span class="text-orange-700 bg-orange-100 px-2 rounded-xl">🍊個位（單顆果實）</span>，還能用旁邊的<span class="text-emerald-700">算柱拖珠子</span>幫忙數喔！
+        </p>
+      </div>
+    </div>
+
+    <button type="button" onclick="startGame()" class="jelly-btn action-next px-12 py-3 sm:py-4 shrink-0"
+            style="font-size: clamp(32px, 3.8vw, 56px);">
+      🚀 開始冒險！
+    </button>
+  </div>
+
+  <!-- ==================== 2. 遊戲主畫面 (嚴格上 2/3 顯示 + 下 1/3 左算柱右鍵盤操作) ==================== -->
+  <div id="game-screen" class="hidden w-screen h-[100dvh] flex flex-col overflow-hidden">
+    
+    <!-- 【上方 2/3 純題目與故事提示區：66.67dvh】 -->
+    <section class="w-full h-[66.67dvh] px-2 sm:px-3 pt-1.5 pb-1 flex flex-col justify-between overflow-hidden">
+      
+      <!-- 頂部精簡狀態列 -->
+      <header class="w-full h-[7.5dvh] min-h-[48px] bg-white/95 rounded-2xl border-2 border-emerald-300 px-3 flex items-center justify-between shadow-sm shrink-0 gap-2">
+        <!-- 左側：題號進度 -->
+        <div id="question-counter" class="px-3 py-0.5 bg-emerald-600 text-white font-black rounded-xl shrink-0 leading-none"
+             style="font-size: clamp(24px, 2.8vw, 40px);">
+          第 1 / 10 題
+        </div>
+
+        <!-- 中間：目標大數字徽章 -->
+        <div class="flex items-center justify-center font-black text-slate-900 truncate leading-none"
+             style="font-size: clamp(26px, 3.2vw, 46px);">
+          <span>在</span>
+          <span id="target-number-display" class="mx-2 px-3 py-0.5 bg-amber-300 text-amber-950 rounded-xl border-2 border-amber-500 shadow-inner"
+                style="font-size: clamp(34px, 4vw, 60px);">
+            86
+          </span>
+          <span>這個數中，</span>
+        </div>
+
+        <!-- 右側：星星計分 + 看故事 + 靜音開關 -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div class="flex items-center gap-1 bg-amber-100 px-2.5 py-0.5 rounded-xl border border-amber-300 font-black text-amber-900 leading-none"
+               style="font-size: clamp(22px, 2.4vw, 34px);">
+        <!-- 右側：星星計分 + 靜音開關 -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div class="flex items-center gap-1 bg-amber-100 px-2.5 py-0.5 rounded-xl border border-amber-300 font-black text-amber-900 leading-none"
+               style="font-size: clamp(22px, 2.4vw, 34px);">
+            <span>⭐</span><span id="star-score">0</span>
+          </div>
+          <button id="sound-btn" type="button" onclick="toggleSound()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-center text-lg sm:text-xl">
+            🔊
+          </button>
+        </div>
+      </header>
+
+      <!-- 主內容區 (高度約 58.5dvh)：左側 22% 小動物加油提示區 + 右側 78% 課本同款綠色活頁筆記本 -->
+      <main class="w-full flex-1 flex items-stretch gap-2 sm:gap-2.5 pt-1 min-h-0 overflow-hidden">
+        
+        <!-- 左側小動物加油與視覺教具提示區 (約 22% 寬) -->
+        <aside id="animal-helper-panel" class="w-[22%] h-full bg-white/95 rounded-2xl border-3 border-amber-300 p-2 flex flex-col justify-between overflow-hidden shrink-0">
+          <!-- 可愛 SVG 小兔子與小松鼠 + 氣泡提示框 -->
+          <div class="flex flex-col items-center text-center bg-amber-50 rounded-xl p-1.5 border border-amber-200 shrink-0">
+            <svg viewBox="0 0 180 76" class="w-full h-12 sm:h-14">
+              <!-- 小兔子 -->
+              <g transform="translate(26, 6)">
+                <ellipse cx="14" cy="14" rx="5" ry="15" transform="rotate(-10 14 14)" fill="#fff" stroke="#94a3b8" stroke-width="2"/>
+                <ellipse cx="14" cy="14" rx="2.5" ry="9" transform="rotate(-10 14 14)" fill="#fbcfe8"/>
+                <ellipse cx="30" cy="14" rx="5" ry="15" transform="rotate(10 30 14)" fill="#fff" stroke="#94a3b8" stroke-width="2"/>
+                <ellipse cx="30" cy="14" rx="2.5" ry="9" transform="rotate(10 30 14)" fill="#fbcfe8"/>
+                <circle cx="22" cy="36" r="16" fill="#fff" stroke="#94a3b8" stroke-width="2"/>
+                <circle cx="17" cy="34" r="2.2" fill="#0f172a"/>
+                <circle cx="27" cy="34" r="2.2" fill="#0f172a"/>
+                <path d="M19 40 Q22 43 25 40" stroke="#0f172a" stroke-width="2" fill="none" stroke-linecap="round"/>
+                <rect x="4" y="51" width="36" height="10" rx="5" fill="#0284c7"/>
+                <circle cx="11" cy="56" r="2.5" fill="#bae6fd"/>
+                <circle cx="18" cy="56" r="2.5" fill="#bae6fd"/>
+                <circle cx="25" cy="56" r="2.5" fill="#bae6fd"/>
+                <circle cx="32" cy="56" r="2.5" fill="#bae6fd"/>
+              </g>
+              <!-- 小松鼠 -->
+              <g transform="translate(102, 10)">
+                <path d="M32 48 Q52 28 38 10 Q24 2 22 24" fill="#d97706" stroke="#92400e" stroke-width="2"/>
+                <circle cx="20" cy="32" r="15" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
+                <circle cx="11" cy="19" r="5" fill="#d97706"/>
+                <circle cx="29" cy="19" r="5" fill="#d97706"/>
+                <circle cx="15" cy="30" r="2.2" fill="#0f172a"/>
+                <circle cx="25" cy="30" r="2.2" fill="#0f172a"/>
+                <circle cx="20" cy="50" r="8" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
+                <path d="M20 42 Q25 37 29 40" stroke="#16a34a" stroke-width="2.5" fill="none"/>
+              </g>
+            </svg>
+            <div id="helper-status-text" class="font-black text-amber-950 leading-tight mt-0.5"
+                 style="font-size: clamp(18px, 1.95vw, 26px);">
+              拖珠子或點空格！
+            </div>
+          </div>
+
+          <!-- 立體青綠色數粒教具區 (十粒一條 + 單粒正方體，直接對應當前題目數字) -->
+          <div id="visual-helper-box" class="flex-1 mt-1.5 bg-gradient-to-b from-lime-50 to-emerald-50 rounded-xl border-2 border-emerald-300 p-1.5 sm:p-2 flex flex-col justify-between overflow-hidden transition-all">
+            <div class="flex items-center justify-between border-b border-emerald-200 pb-1 shrink-0">
+              <span class="font-black text-emerald-950 leading-none" style="font-size: clamp(16px, 1.75vw, 24px);">
+                🟩 數粒寶寶
+              </span>
+              <span id="visual-cubes-summary" class="font-black text-emerald-800 bg-white px-2 py-0.5 rounded-lg border border-emerald-300 leading-none"
+                    style="font-size: clamp(14px, 1.45vw, 20px);">
+                數一數！
+              </span>
+            </div>
+
+            <!-- 數粒展示舞台：左邊十粒一條，右邊單顆數粒 -->
+            <div class="flex-1 flex items-end justify-around gap-2 pt-2 pb-1 px-1 min-h-0 overflow-hidden">
+              <!-- 十位柱狀數粒區 -->
+              <div class="flex flex-col items-center justify-end h-full min-w-0">
+                <div id="visual-tens-container" class="flex items-end justify-center gap-1 sm:gap-1.5 flex-wrap"></div>
+                <span class="mt-1 font-black text-sky-900 bg-sky-100/90 px-1.5 py-0.5 rounded leading-none shrink-0"
+                      style="font-size: clamp(13px, 1.35vw, 18px);">
+                  十位
+                </span>
+              </div>
+
+              <!-- 個位單顆數粒區 -->
+              <div class="flex flex-col items-center justify-end h-full min-w-0">
+                <div id="visual-ones-container" class="grid grid-cols-3 gap-x-1.5 gap-y-1.5 items-end justify-items-center"></div>
+                <span class="mt-1 font-black text-orange-900 bg-orange-100/90 px-1.5 py-0.5 rounded leading-none shrink-0"
+                      style="font-size: clamp(13px, 1.35vw, 18px);">
+                  個位
+                </span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- 右側課本同款綠色活頁筆記本題目卡 (約 78% 寬，完整顯示十位與個位兩行題目) -->
+        <div id="notebook-card" class="w-[78%] h-full notebook-card notebook-expanded px-4 sm:px-6 py-4 flex flex-col justify-evenly overflow-hidden">
+          <!-- 活頁孔裝飾 -->
+          <div class="notebook-holes">
+            <span class="notebook-hole"></span><span class="notebook-hole"></span><span class="notebook-hole"></span>
+            <span class="notebook-hole"></span><span class="notebook-hole"></span><span class="notebook-hole"></span>
+            <span class="notebook-hole"></span><span class="notebook-hole"></span><span class="notebook-hole"></span>
+            <span class="notebook-hole"></span><span class="notebook-hole"></span><span class="notebook-hole"></span>
+          </div>
+
+          <!-- 第 1 行 -->
+          <div class="question-line">
+            <span>「</span>
+            <button type="button" class="blank-box" data-idx="0" onclick="selectBox(0)"></button>
+            <span>」在<span class="text-sky-700">十位</span>，表示</span>
+            <button type="button" class="blank-box" data-idx="1" onclick="selectBox(1)"></button>
+            <span>個 10，即</span>
+            <button type="button" class="blank-box wide" data-idx="2" onclick="selectBox(2)"></button>
+            <span>。</span>
+          </div>
+
+          <!-- 第 2 行 -->
+          <div class="question-line">
+            <span>「</span>
+            <button type="button" class="blank-box" data-idx="3" onclick="selectBox(3)"></button>
+            <span>」在<span class="text-orange-600">個位</span>，表示</span>
+            <button type="button" class="blank-box" data-idx="4" onclick="selectBox(4)"></button>
+            <span>個 1，即</span>
+            <button type="button" class="blank-box wide" data-idx="5" onclick="selectBox(5)"></button>
+            <span>。</span>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- 【下方 1/3 全操作控制區：33.33dvh，明確分為「左下方算柱」與「右下方數字鍵盤」】 -->
+    <footer class="w-full h-[33.33dvh] bg-gradient-to-b from-amber-200 to-orange-200 border-t-4 border-amber-400 p-1.5 sm:p-2 flex items-stretch gap-2 overflow-hidden">
+      
+      <!-- 【左下方：可拖拉珠子且可隱藏的「十位 / 個位」雙柱算柱區 (約 35% 寬)】 -->
+      <aside id="abacus-panel" class="abacus-panel w-[35%] h-full bg-white/95 rounded-2xl border-3 border-sky-400 shadow-md px-2 py-1.5 flex items-stretch gap-2 overflow-hidden shrink-0">
+        
+        <!-- 左側：標題、清空與珠子盤 (藍色十位珠源、橙色個位珠源) -->
+        <div class="w-[42%] h-full bg-amber-50/90 rounded-xl border-2 border-dashed border-amber-300 p-1.5 flex flex-col justify-between items-center">
+          <div class="w-full flex items-center justify-between gap-1">
+            <span class="font-black text-sky-950 leading-none" style="font-size: clamp(15px, 1.5vw, 22px);">
+              🧮 算柱
+            </span>
+            <button type="button" onclick="clearAbacus()" class="px-1.5 py-0.5 bg-white hover:bg-rose-100 active:bg-rose-200 text-slate-700 hover:text-rose-800 font-black rounded-lg border border-slate-300 leading-none"
+                    style="font-size: clamp(13px, 1.3vw, 18px);">
+              🗑️ 清空
+            </button>
+          </div>
+
+          <!-- 藍色十位珠源 -->
+          <div class="flex flex-col items-center gap-0.5">
+            <div class="tray-bead tens" onpointerdown="startTrayDrag(event, 'tens')">
+              拖我
+            </div>
+            <span class="font-black text-sky-800 leading-none" style="font-size: clamp(13px, 1.35vw, 18px);">
+              十位藍珠
+            </span>
+          </div>
+
+          <!-- 橙色個位珠源 -->
+          <div class="flex flex-col items-center gap-0.5">
+            <div class="tray-bead ones" onpointerdown="startTrayDrag(event, 'ones')">
+              拖我
+            </div>
+            <span class="font-black text-orange-800 leading-none" style="font-size: clamp(13px, 1.35vw, 18px);">
+              個位橙珠
+            </span>
+          </div>
+        </div>
+
+        <!-- 右側：雙柱算柱與「十位 / 個位」計數底座 -->
+        <div class="w-[58%] h-full flex flex-col justify-end min-h-0">
+          <!-- 上半部：兩根直柱 + 串珠區 -->
+          <div class="flex-1 grid grid-cols-2 gap-1 px-0.5 min-h-0">
+            <!-- 十位柱 -->
+            <div id="rod-zone-tens" class="abacus-rod-zone" onclick="handleRodClick('tens')">
+              <div class="abacus-rod-pole"></div>
+              <div id="bead-stack-tens" class="abacus-bead-stack"></div>
+            </div>
+            <!-- 個位柱 -->
+            <div id="rod-zone-ones" class="abacus-rod-zone" onclick="handleRodClick('ones')">
+              <div class="abacus-rod-pole"></div>
+              <div id="bead-stack-ones" class="abacus-bead-stack"></div>
+            </div>
+          </div>
+
+          <!-- 下半部底座：白底黑框，上方「十位 / 個位」，下方兩個計數方格 -->
+          <div class="abacus-base-table">
+            <div class="grid grid-cols-2 border-b-2 border-slate-700 bg-slate-50">
+              <div class="py-0.5 text-center font-black text-sky-900 border-r-2 border-slate-700 leading-none"
+                   style="font-size: clamp(16px, 1.8vw, 26px);">
+                十位
+              </div>
+              <div class="py-0.5 text-center font-black text-orange-900 leading-none"
+                   style="font-size: clamp(16px, 1.8vw, 26px);">
+                個位
+              </div>
+            </div>
+            <div class="grid grid-cols-2 bg-white">
+              <div class="p-0.5 border-r-2 border-slate-700 flex items-center justify-center">
+                <div id="abacus-count-tens" class="w-full py-0.5 text-center font-black text-sky-700 bg-sky-50/70 border border-slate-400 rounded leading-none"
+                     style="font-size: clamp(18px, 2vw, 28px);">
+                  0
+                </div>
+              </div>
+              <div class="p-0.5 flex items-center justify-center">
+                <div id="abacus-count-ones" class="w-full py-0.5 text-center font-black text-orange-700 bg-orange-50/70 border border-slate-400 rounded leading-none"
+                     style="font-size: clamp(18px, 2vw, 28px);">
+                  0
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 【右下方：大型彩色數字鍵盤與控制區 (算柱顯示時約 65% 寬，隱藏時自動展開至 100% 寬)】 -->
+      <div id="keypad-area" class="w-[65%] h-full flex items-stretch gap-2 transition-all duration-200">
+        <!-- 0 到 9 共 10 個超大型圓角彩色立體數字鍵 (2 排 × 5 欄) -->
+        <div class="w-[70%] h-full grid grid-cols-5 grid-rows-2 gap-1.5 sm:gap-2">
+          <button type="button" class="jelly-btn num-key" onclick="inputDigit('1')">1</button>
+          <button type="button" class="jelly-btn num-key" onclick="inputDigit('2')">2</button>
+          <button type="button" class="jelly-btn num-key" onclick="inputDigit('3')">3</button>
+          <button type="button" class="jelly-btn num-key" onclick="inputDigit('4')">4</button>
+          <button type="button" class="jelly-btn num-key" onclick="inputDigit('5')">5</button>
+          <button type="button" class="jelly-btn num-key" onclick="inputDigit('6')">6</button>
+          <button type="button" class="jelly-btn num-key" onclick="inputDigit('7')">7</button>
+          <button type="button" class="jelly-btn num-key" onclick="inputDigit('8')">8</button>
+          <button type="button" class="jelly-btn num-key" onclick="inputDigit('9')">9</button>
+          <button type="button" class="jelly-btn num-key" onclick="inputDigit('0')">0</button>
+        </div>
+
+        <!-- 右側功能按鈕欄：刪除、隱藏/顯示算柱、提示、交卷檢查/下一題 -->
+        <div class="w-[30%] h-full grid grid-cols-2 grid-rows-3 gap-1.5 sm:gap-2">
+          <button type="button" onclick="backspaceBox()" class="jelly-btn action-del">
+            ⌫ 刪除
+          </button>
+          <button type="button" onclick="useHint()" class="jelly-btn action-hint">
+            💡 提示
+          </button>
+          <button id="toggle-abacus-btn" type="button" onclick="toggleAbacus()" class="jelly-btn action-abacus-on col-span-2">
+            🙈 隱藏算柱
+          </button>
+          <button id="main-action-btn" type="button" onclick="handleMainAction()" class="jelly-btn action-check col-span-2">
+            ✅ 交卷檢查
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== 3. 結算慶祝畫面 ==================== -->
+  <div id="victory-screen" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-between p-4 sm:p-6 bg-gradient-to-b from-amber-100 via-yellow-50 to-emerald-100 overflow-hidden">
+    <h2 class="text-center font-black text-amber-800 leading-tight shrink-0"
+        style="font-size: clamp(36px, 4.8vw, 68px);">
+      🎉 魔法寶箱全打開啦！挑戰成功！
+    </h2>
+
+    <div class="w-full max-w-[1320px] flex-1 my-2 bg-white/95 rounded-3xl border-4 border-amber-400 shadow-2xl p-4 sm:p-6 flex flex-row items-center gap-6 min-h-0">
+      <div class="w-[38%] h-full flex items-center justify-center shrink-0">
+        <svg viewBox="0 0 340 220" class="w-full h-full max-h-[42vh] rounded-2xl bg-gradient-to-b from-amber-50 to-emerald-100 border-2 border-amber-300">
+          <polygon points="170,115 70,10 270,10" fill="#fef08a" opacity="0.8"/>
+          <g transform="translate(115, 95)">
+            <rect x="0" y="30" width="110" height="65" rx="10" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+            <path d="M-5 30 L12 0 L98 0 L115 30 Z" fill="#f59e0b" stroke="#78350f" stroke-width="3"/>
+            <circle cx="28" cy="28" r="10" fill="#38bdf8"/>
+            <circle cx="50" cy="24" r="11" fill="#f97316"/>
+            <circle cx="72" cy="26" r="10" fill="#a855f7"/>
+            <circle cx="90" cy="29" r="9" fill="#facc15"/>
+          </g>
+          <text x="42" y="168" font-size="56">🐰</text>
+          <text x="242" y="168" font-size="56">🐿️</text>
+          <text x="150" y="55" font-size="38">👑</text>
+        </svg>
+      </div>
+
+      <div class="flex-1 flex flex-col justify-center space-y-3 font-black text-slate-900"
+           style="font-size: clamp(28px, 3.3vw, 50px);">
+        <div id="star-rating" style="font-size: clamp(42px, 5vw, 72px);">⭐⭐⭐</div>
+        <p id="accuracy-summary" class="text-emerald-700">
+          一次全對：10 / 10 題
+        </p>
+        <p class="text-sky-800">
+          💎 收集十位寶石：<span id="final-gems">0 串</span>
+        </p>
+        <p class="text-orange-700">
+          🍊 收集個位果實：<span id="final-berries">0 顆</span>
+        </p>
+      </div>
+    </div>
+
+    <button type="button" onclick="restartGame()" class="jelly-btn action-next px-12 py-3 sm:py-4 shrink-0"
+            style="font-size: clamp(34px, 4vw, 58px);">
+      🔄 再玩一次
+    </button>
+  </div>
+
+  <script>
+    /* ==================== Web Audio API 可愛音效引擎 ==================== */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.11, delay = 0, gainVal = 0.18) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function playClickSound() { playTone(600, 'triangle', 0.08, 0, 0.15); }
+    function playSelectSound() { playTone(460, 'sine', 0.07, 0, 0.12); }
+    function playDelSound() { playTone(310, 'sine', 0.09, 0, 0.14); }
+    function playBeadPopSound(count = 1) {
+      // 珠子落入算柱的木琴清脆音階
+      const baseFreq = 440 + count * 42;
+      playTone(baseFreq, 'sine', 0.12, 0, 0.18);
+    }
+    function playBeadRemoveSound() {
+      playTone(340, 'triangle', 0.1, 0, 0.14);
+    }
+    function playWrongSound() {
+      playTone(230, 'sawtooth', 0.13, 0, 0.1);
+      playTone(185, 'sawtooth', 0.16, 0.11, 0.1);
+    }
+    function playSuccessMelody() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 'triangle', 0.2, i * 0.08, 0.2));
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playClickSound();
+    }
+
+    /* ==================== 互動式十位/個位算柱邏輯 (拖曳 + 輕點 + 一鍵隱藏) ==================== */
+    let abacusVisible = true;
+    let abacusTensCount = 0;
+    let abacusOnesCount = 0;
+    let dragState = null;
+
+    // 切換左下方算柱顯示 / 隱藏，並平滑調整右下方數字鍵盤區寬度
+    function toggleAbacus() {
+      playClickSound();
+      abacusVisible = !abacusVisible;
+
+      const abacusPanel = document.getElementById('abacus-panel');
+      const keypadArea = document.getElementById('keypad-area');
+      const toggleBtn = document.getElementById('toggle-abacus-btn');
+
+      if (abacusVisible) {
+        abacusPanel.classList.remove('hidden');
+        keypadArea.classList.remove('w-full');
+        keypadArea.classList.add('w-[65%]');
+        toggleBtn.className = 'jelly-btn action-abacus-on col-span-2';
+        toggleBtn.textContent = '🙈 隱藏算柱';
+      } else {
+        abacusPanel.classList.add('hidden');
+        keypadArea.classList.remove('w-[65%]');
+        keypadArea.classList.add('w-full');
+        toggleBtn.className = 'jelly-btn action-abacus-off col-span-2';
+        toggleBtn.textContent = '🧮 顯示算柱';
+      }
+    }
+
+    function addBead(type) {
+      if (type === 'tens') {
+        if (abacusTensCount >= 9) {
+          playWrongSound();
+          setHelperStatus('十位柱最多放 9 顆喔！', 'error');
+          return;
+        }
+        abacusTensCount++;
+        playBeadPopSound(abacusTensCount);
+      } else {
+        if (abacusOnesCount >= 9) {
+          playWrongSound();
+          setHelperStatus('個位柱最多放 9 顆喔！', 'error');
+          return;
+        }
+        abacusOnesCount++;
+        playBeadPopSound(abacusOnesCount);
+      }
+      renderAbacus(type);
+    }
+
+    function removeBead(type) {
+      if (type === 'tens' && abacusTensCount > 0) {
+        abacusTensCount--;
+        playBeadRemoveSound();
+        renderAbacus(null);
+      } else if (type === 'ones' && abacusOnesCount > 0) {
+        abacusOnesCount--;
+        playBeadRemoveSound();
+        renderAbacus(null);
+      }
+    }
+
+    function clearAbacus() {
+      playDelSound();
+      abacusTensCount = 0;
+      abacusOnesCount = 0;
+      renderAbacus(null);
+    }
+
+    function renderAbacus(newlyAddedType = null) {
+      const tensStack = document.getElementById('bead-stack-tens');
+      const onesStack = document.getElementById('bead-stack-ones');
+      const tensCountEl = document.getElementById('abacus-count-tens');
+      const onesCountEl = document.getElementById('abacus-count-ones');
+
+      tensCountEl.textContent = abacusTensCount;
+      onesCountEl.textContent = abacusOnesCount;
+
+      tensStack.innerHTML = '';
+      for (let i = 0; i < abacusTensCount; i++) {
+        const bead = document.createElement('div');
+        const isTop = i === abacusTensCount - 1;
+        bead.className = 'rod-bead tens' + (isTop && newlyAddedType === 'tens' ? ' pop-in' : '');
+        bead.title = '拖出移除或輕點減珠';
+        bead.onpointerdown = (e) => startRodBeadDrag(e, 'tens');
+        tensStack.appendChild(bead);
+      }
+
+      onesStack.innerHTML = '';
+      for (let i = 0; i < abacusOnesCount; i++) {
+        const bead = document.createElement('div');
+        const isTop = i === abacusOnesCount - 1;
+        bead.className = 'rod-bead ones' + (isTop && newlyAddedType === 'ones' ? ' pop-in' : '');
+        bead.title = '拖出移除或輕點減珠';
+        bead.onpointerdown = (e) => startRodBeadDrag(e, 'ones');
+        onesStack.appendChild(bead);
+      }
+    }
+
+    // 輕點柱子空白處加一顆珠子
+    function handleRodClick(type) {
+      if (dragState && dragState.moved) return;
+      addBead(type);
+    }
+
+    // 從珠子盤拖拉新珠子進算柱
+    function startTrayDrag(e, type) {
+      e.preventDefault();
+      e.stopPropagation();
+      initAudio();
+
+      const ghost = document.createElement('div');
+      ghost.className = `drag-ghost-bead ${type}`;
+      ghost.style.left = `${e.clientX}px`;
+      ghost.style.top = `${e.clientY}px`;
+      document.body.appendChild(ghost);
+
+      dragState = {
+        mode: 'from-tray',
+        type,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        ghost
+      };
+    }
+
+    // 從算柱上拖拉珠子往外移除（若只是輕點無大幅移動則直接減 1 顆）
+    function startRodBeadDrag(e, type) {
+      e.preventDefault();
+      e.stopPropagation();
+      initAudio();
+
+      const ghost = document.createElement('div');
+      ghost.className = `drag-ghost-bead ${type}`;
+      ghost.style.left = `${e.clientX}px`;
+      ghost.style.top = `${e.clientY}px`;
+      ghost.style.opacity = '0';
+      document.body.appendChild(ghost);
+
+      dragState = {
+        mode: 'from-rod',
+        type,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        ghost
+      };
+    }
+
+    function isPointInsideRect(x, y, rect, pad = 16) {
+      return (
+        x >= rect.left - pad &&
+        x <= rect.right + pad &&
+        y >= rect.top - pad &&
+        y <= rect.bottom + pad
+      );
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragState) return;
+      const dx = Math.abs(e.clientX - dragState.startX);
+      const dy = Math.abs(e.clientY - dragState.startY);
+      if (dx > 6 || dy > 6) {
+        dragState.moved = true;
+        dragState.ghost.style.opacity = '0.92';
+      }
+
+      dragState.ghost.style.left = `${e.clientX}px`;
+      dragState.ghost.style.top = `${e.clientY}px`;
+
+      const tensZone = document.getElementById('rod-zone-tens');
+      const onesZone = document.getElementById('rod-zone-ones');
+      tensZone.classList.remove('drag-over-tens');
+      onesZone.classList.remove('drag-over-ones');
+
+      if (dragState.mode === 'from-tray') {
+        if (dragState.type === 'tens' && isPointInsideRect(e.clientX, e.clientY, tensZone.getBoundingClientRect())) {
+          tensZone.classList.add('drag-over-tens');
+        } else if (dragState.type === 'ones' && isPointInsideRect(e.clientX, e.clientY, onesZone.getBoundingClientRect())) {
+          onesZone.classList.add('drag-over-ones');
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!dragState) return;
+      const tensZone = document.getElementById('rod-zone-tens');
+      const onesZone = document.getElementById('rod-zone-ones');
+      tensZone.classList.remove('drag-over-tens');
+      onesZone.classList.remove('drag-over-ones');
+
+      if (dragState.ghost) {
+        dragState.ghost.remove();
+      }
+
+      if (dragState.mode === 'from-tray') {
+        const targetZone = dragState.type === 'tens' ? tensZone : onesZone;
+        const abacusPanel = document.getElementById('abacus-panel');
+        // 拖入對應算柱，或輕點珠子盤也自動加入，確保操作順暢
+        if (isPointInsideRect(e.clientX, e.clientY, targetZone.getBoundingClientRect(), 22) || !dragState.moved) {
+          addBead(dragState.type);
+        } else if (isPointInsideRect(e.clientX, e.clientY, abacusPanel.getBoundingClientRect(), 0)) {
+          // 若拖到另一根柱子給予溫馨提醒
+          playWrongSound();
+          setHelperStatus(dragState.type === 'tens' ? '藍珠要放「十位」喔！' : '橙珠要放「個位」喔！', 'error');
+        }
+      } else if (dragState.mode === 'from-rod') {
+        const targetZone = dragState.type === 'tens' ? tensZone : onesZone;
+        // 輕點珠子或拖出算柱範圍皆移除 1 顆珠子
+        if (!dragState.moved || !isPointInsideRect(e.clientX, e.clientY, targetZone.getBoundingClientRect(), 10)) {
+          removeBead(dragState.type);
+        }
+      }
+
+      setTimeout(() => {
+        dragState = null;
+      }, 30);
+    });
+
+    window.addEventListener('pointercancel', () => {
+      if (dragState && dragState.ghost) dragState.ghost.remove();
+      dragState = null;
+    });
+
+    /* ==================== 遊戲狀態與 1–99 題庫邏輯 ==================== */
+    const TOTAL_QUESTIONS = 10;
+    const TOTAL_BOXES = 6;
+    let questions = [];
+    let currentIdx = 0;
+    let activeBoxIdx = 0;
+    let userAnswers = Array(TOTAL_BOXES).fill('');
+    let isCurrentSolved = false;
+    let gameStarted = false;
+    let firstTryPerfectCount = 0;
+    let hadMistakeThisQuestion = false;
+    let totalGemsCollected = 0;
+    let totalBerriesCollected = 0;
+    let hintRevealed = false;
+
+    // 隨機產生 10 題 (1–99)，包含一般兩位數、整十數與個位數
+    function generateQuestionSet() {
+      const set = new Set();
+      set.add(Math.floor(Math.random() * 9) + 1); // 1–9 個位數
+      set.add((Math.floor(Math.random() * 9) + 1) * 10); // 10–90 整十數
+      while (set.size < TOTAL_QUESTIONS) {
+        set.add(Math.floor(Math.random() * 99) + 1);
+      }
+      return Array.from(set).sort(() => Math.random() - 0.5);
+    }
+
+    function getExpectedAnswers(num) {
+      const tens = Math.floor(num / 10);
+      const ones = num % 10;
+      const tensVal = tens * 10;
+      return [
+        String(tens),    // 0: 「X」在十位
+        String(tens),    // 1: 表示 X 個 10
+        String(tensVal), // 2: 即 X0
+        String(ones),    // 3: 「Y」在個位
+        String(ones),    // 4: 表示 Y 個 1
+        String(ones)     // 5: 即 Y
+      ];
+    }
+
+    function startGame() {
+      initAudio();
+      playSuccessMelody();
+
+      if (gameStarted && questions.length === TOTAL_QUESTIONS && currentIdx < TOTAL_QUESTIONS) {
+        document.getElementById('intro-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        return;
+      }
+
+      gameStarted = true;
+      questions = generateQuestionSet();
+      currentIdx = 0;
+      firstTryPerfectCount = 0;
+      totalGemsCollected = 0;
+      totalBerriesCollected = 0;
+
+      document.getElementById('intro-screen').classList.add('hidden');
+      document.getElementById('victory-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+
+      updateStarDisplay();
+      loadQuestion(0);
+    }
+
+    function openStoryModal() {
+      playClickSound();
+      document.getElementById('intro-screen').classList.remove('hidden');
+    }
+
+    function restartGame() {
+      gameStarted = false;
+      startGame();
+    }
+
+    function updateStarDisplay() {
+      document.getElementById('star-score').textContent = firstTryPerfectCount;
+    }
+
+    function loadQuestion(idx) {
+      currentIdx = idx;
+      const num = questions[currentIdx];
+      userAnswers = Array(TOTAL_BOXES).fill('');
+      activeBoxIdx = 0;
+      isCurrentSolved = false;
+      hadMistakeThisQuestion = false;
+      hintRevealed = false;
+
+      // 每題自動清空算柱珠子，讓學生重新練習撥珠
+      abacusTensCount = 0;
+      abacusOnesCount = 0;
+      renderAbacus(null);
+
+      document.getElementById('question-counter').textContent = `第 ${currentIdx + 1} / ${TOTAL_QUESTIONS} 題`;
+      document.getElementById('target-number-display').textContent = num;
+
+      setHelperStatus(num < 10 ? '個位數，十位填 0 喔！' : '拖珠子或點空格！', 'normal');
+
+      const mainBtn = document.getElementById('main-action-btn');
+      mainBtn.className = 'jelly-btn action-check col-span-2';
+      mainBtn.textContent = '✅ 交卷檢查';
+
+      // 切換新題目時完整清除上一題的綠色勾勾 (correct) 與紅框 (wrong) 狀態
+      document.querySelectorAll('.blank-box').forEach(box => {
+        box.classList.remove('correct', 'wrong', 'empty-warn', 'active');
+      });
+
+      renderBoxes();
+      renderVisualHelper(num, false);
+    }
+
+    function setHelperStatus(text, mode = 'normal') {
+      const el = document.getElementById('helper-status-text');
+      if (!el) return;
+      el.textContent = text;
+      if (mode === 'error') {
+        el.className = 'font-black text-rose-700 leading-tight mt-0.5';
+      } else if (mode === 'success') {
+        el.className = 'font-black text-emerald-700 leading-tight mt-0.5';
+      } else {
+        el.className = 'font-black text-amber-950 leading-tight mt-0.5';
+      }
+    }
+
+    // 渲染左側立體青綠色數粒（仿課本 3D 積木：十粒一條 + 單粒正方體）
+    function renderVisualHelper(num, revealed) {
+      const tens = Math.floor(num / 10);
+      const ones = num % 10;
+
+      const helperBox = document.getElementById('visual-helper-box');
+      const tensContainer = document.getElementById('visual-tens-container');
+      const onesContainer = document.getElementById('visual-ones-container');
+      const summaryEl = document.getElementById('visual-cubes-summary');
+
+      tensContainer.innerHTML = '';
+      onesContainer.innerHTML = '';
+
+      if (revealed) {
+        helperBox.classList.add('ring-4', 'ring-amber-400', 'bg-amber-50');
+        summaryEl.textContent = `${tens} 條 ${ones} 粒`;
+      } else {
+        helperBox.classList.remove('ring-4', 'ring-amber-400', 'bg-amber-50');
+        summaryEl.textContent = '數一數！';
+      }
+
+      // 產生十粒一條的 3D 數粒柱
+      if (tens === 0) {
+        tensContainer.innerHTML = `<span class="font-black text-slate-400 pb-2" style="font-size: clamp(14px, 1.4vw, 18px);">無</span>`;
+      } else {
+        for (let t = 0; t < tens; t++) {
+          const rod = document.createElement('div');
+          rod.className = 'ten-rod-stack';
+          rod.title = `第 ${t + 1} 條（10 粒）`;
+          rod.onclick = () => {
+            playBeadPopSound(t + 1);
+            setHelperStatus(`這是第 ${t + 1} 條（${(t + 1) * 10}）！`, 'normal');
+          };
+          for (let c = 0; c < 10; c++) {
+            const cube = document.createElement('div');
+            cube.className = 'cube-unit' + (c === 0 ? ' has-top' : '');
+            rod.appendChild(cube);
+          }
+          tensContainer.appendChild(rod);
+        }
+      }
+
+      // 產生單顆立體正方體數粒
+      if (ones === 0) {
+        onesContainer.innerHTML = `<span class="col-span-3 font-black text-slate-400 pb-2" style="font-size: clamp(14px, 1.4vw, 18px);">無</span>`;
+      } else {
+        for (let o = 0; o < ones; o++) {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'single-cube-item';
+          wrapper.title = `第 ${o + 1} 粒`;
+          wrapper.onclick = () => {
+            playBeadPopSound(o + 1);
+            setHelperStatus(`這是第 ${o + 1} 粒！`, 'normal');
+          };
+          const cube = document.createElement('div');
+          cube.className = 'cube-unit has-top';
+          wrapper.appendChild(cube);
+          onesContainer.appendChild(wrapper);
+        }
+      }
+    }
+
+    function renderBoxes() {
+      const boxes = document.querySelectorAll('.blank-box');
+      boxes.forEach((box, idx) => {
+        box.textContent = userAnswers[idx];
+        box.classList.remove('active', 'empty-warn');
+        if (!isCurrentSolved && userAnswers[idx] === '') {
+          box.classList.remove('correct', 'wrong');
+        }
+        if (idx === activeBoxIdx && !isCurrentSolved) {
+          box.classList.add('active');
+        }
+      });
+    }
+
+    // 自由點擊任一空格
+    function selectBox(idx) {
+      if (isCurrentSolved) return;
+      playSelectSound();
+      activeBoxIdx = idx;
+      const boxes = document.querySelectorAll('.blank-box');
+      boxes[idx].classList.remove('wrong', 'empty-warn');
+      renderBoxes();
+    }
+
+    // 第 2 格為整十數值格（最多 2 位數）
+    function isTwoDigitTargetBox(idx) {
+      return idx === 2;
+    }
+
+    function inputDigit(digit) {
+      if (isCurrentSolved) return;
+      playClickSound();
+
+      const boxes = document.querySelectorAll('.blank-box');
+      const currentBox = boxes[activeBoxIdx];
+      currentBox.classList.remove('wrong', 'correct', 'empty-warn');
+
+      const currentVal = userAnswers[activeBoxIdx];
+      if (isTwoDigitTargetBox(activeBoxIdx)) {
+        if (currentVal.length >= 2 || currentVal === '0') {
+          userAnswers[activeBoxIdx] = digit;
+        } else {
+          userAnswers[activeBoxIdx] = currentVal + digit;
+        }
+      } else {
+        userAnswers[activeBoxIdx] = digit;
+      }
+
+      renderBoxes();
+
+      if (!isTwoDigitTargetBox(activeBoxIdx)) {
+        moveToNextEmptyBox();
+      } else if (userAnswers[activeBoxIdx].length === 2 || userAnswers[activeBoxIdx] === '0') {
+        moveToNextEmptyBox();
+      }
+    }
+
+    function moveToNextEmptyBox() {
+      for (let offset = 1; offset <= TOTAL_BOXES; offset++) {
+        const candidate = (activeBoxIdx + offset) % TOTAL_BOXES;
+        if (userAnswers[candidate] === '') {
+          activeBoxIdx = candidate;
+          renderBoxes();
+          return;
+        }
+      }
+    }
+
+    function backspaceBox() {
+      if (isCurrentSolved) return;
+      playDelSound();
+      const boxes = document.querySelectorAll('.blank-box');
+      boxes[activeBoxIdx].classList.remove('wrong', 'correct', 'empty-warn');
+      userAnswers[activeBoxIdx] = '';
+      renderBoxes();
+    }
+
+    // 智慧引導提示：帶領小朋友看數粒的十位與個位，並提醒還有哪些未完成
+    function useHint() {
+      playClickSound();
+      const num = questions[currentIdx];
+      const tens = Math.floor(num / 10);
+      const ones = num % 10;
+      const expected = getExpectedAnswers(num);
+
+      hintRevealed = true;
+      renderVisualHelper(num, true);
+
+      if (isCurrentSolved) {
+        setHelperStatus('這題已經全部完成啦！按「下一題」繼續！', 'success');
+        return;
+      }
+
+      const boxes = document.querySelectorAll('.blank-box');
+      const uncompletedIndices = [];
+      const rowNames = [
+        '第1行(十位)', '第1行(幾個10)', '第1行(即多少)',
+        '第2行(個位)', '第2行(幾個1)', '第2行(即多少)'
+      ];
+
+      userAnswers.forEach((val, idx) => {
+        boxes[idx].classList.remove('empty-warn');
+        if (val === '' || val !== expected[idx]) {
+          uncompletedIndices.push(idx);
+          if (val === '') {
+            boxes[idx].classList.add('empty-warn');
+          }
+        }
+      });
+
+      const cubesGuide = tens > 0
+        ? `看左邊數粒：有 ${tens} 條十位（${tens * 10}）和 ${ones} 粒個位！`
+        : `看左邊數粒：十位沒有（0），個位有 ${ones} 粒！`;
+
+      if (uncompletedIndices.length > 0) {
+        const firstPending = uncompletedIndices[0];
+        activeBoxIdx = firstPending;
+        renderBoxes();
+        setHelperStatus(
+          `${cubesGuide} 還有 ${uncompletedIndices.length} 格未完成（先填${rowNames[firstPending]}）！`,
+          'normal'
+        );
+      } else {
+        setHelperStatus(`${cubesGuide} 6 格都填好囉，快按「交卷檢查」！`, 'success');
+      }
+    }
+
+    function handleMainAction() {
+      if (isCurrentSolved) {
+        goNextQuestion();
+        return;
+      }
+
+      const boxes = document.querySelectorAll('.blank-box');
+      let firstEmpty = -1;
+      userAnswers.forEach((val, i) => {
+        if (val === '') {
+          boxes[i].classList.add('empty-warn');
+          if (firstEmpty === -1) firstEmpty = i;
+        }
+      });
+
+      if (firstEmpty !== -1) {
+        playWrongSound();
+        activeBoxIdx = firstEmpty;
+        renderBoxes();
+        setHelperStatus('還有空格未填完喔！', 'error');
+        return;
+      }
+
+      const num = questions[currentIdx];
+      const expected = getExpectedAnswers(num);
+      const expectedTens = Math.floor(num / 10);
+      const expectedOnes = num % 10;
+      let allCorrect = true;
+      let firstWrong = -1;
+
+      userAnswers.forEach((val, i) => {
+        const isMatch = val === expected[i];
+        boxes[i].classList.remove('correct', 'wrong', 'empty-warn');
+        if (isMatch) {
+          boxes[i].classList.add('correct');
+        } else {
+          boxes[i].classList.add('wrong');
+          allCorrect = false;
+          if (firstWrong === -1) firstWrong = i;
+        }
+      });
+
+      // 檢查算柱（僅在算柱開啟顯示時才要求必須撥對）
+      const abacusPanel = document.getElementById('abacus-panel');
+      abacusPanel.classList.remove('ring-4', 'ring-rose-500', 'ring-emerald-500');
+      let abacusCorrect = true;
+      if (abacusVisible) {
+        if (abacusTensCount !== expectedTens || abacusOnesCount !== expectedOnes) {
+          abacusCorrect = false;
+        }
+      }
+
+      if (!allCorrect || !abacusCorrect) {
+        hadMistakeThisQuestion = true;
+        playWrongSound();
+        if (firstWrong !== -1) {
+          activeBoxIdx = firstWrong;
+        }
+        renderBoxes();
+        if (!hintRevealed) {
+          hintRevealed = true;
+          renderVisualHelper(num, true);
+        }
+
+        if (abacusVisible && !abacusCorrect) {
+          abacusPanel.classList.add('ring-4', 'ring-rose-500');
+          if (allCorrect) {
+            setHelperStatus(`填空全對了！還要把算柱撥成十位 ${expectedTens} 顆、個位 ${expectedOnes} 顆喔！`, 'error');
+          } else {
+            setHelperStatus('填空和左下方算柱都要撥對才能過關喔！', 'error');
+          }
+        } else {
+          setHelperStatus('紅框答錯囉，再檢查一下！', 'error');
+        }
+        return;
+      }
+
+      if (abacusVisible) {
+        abacusPanel.classList.add('ring-4', 'ring-emerald-500');
+      }
+
+      // 全部答對
+      isCurrentSolved = true;
+      if (!hadMistakeThisQuestion) {
+        firstTryPerfectCount++;
+      }
+
+      const tens = expectedTens;
+      const ones = expectedOnes;
+      totalGemsCollected += tens;
+      totalBerriesCollected += ones;
+      updateStarDisplay();
+      renderVisualHelper(num, true);
+
+      playSuccessMelody();
+      spawnConfetti();
+
+      boxes.forEach(b => b.classList.remove('active'));
+      setHelperStatus('全部答對！太棒了！', 'success');
+
+      const mainBtn = document.getElementById('main-action-btn');
+      mainBtn.className = 'jelly-btn action-next col-span-2';
+      mainBtn.textContent = currentIdx === TOTAL_QUESTIONS - 1 ? '🏆 開寶箱' : '➡️ 下一題';
+    }
+
+    function goNextQuestion() {
+      playClickSound();
+      if (currentIdx + 1 < TOTAL_QUESTIONS) {
+        loadQuestion(currentIdx + 1);
+      } else {
+        showVictoryScreen();
+      }
+    }
+
+    function showVictoryScreen() {
+      playSuccessMelody();
+      spawnConfetti();
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('victory-screen').classList.remove('hidden');
+
+      document.getElementById('final-gems').textContent = `${totalGemsCollected} 串`;
+      document.getElementById('final-berries').textContent = `${totalBerriesCollected} 顆`;
+      document.getElementById('accuracy-summary').textContent = `一次全對：${firstTryPerfectCount} / ${TOTAL_QUESTIONS} 題`;
+      document.getElementById('star-rating').textContent =
+        firstTryPerfectCount >= 8 ? '⭐⭐⭐' : firstTryPerfectCount >= 5 ? '⭐⭐' : '⭐';
+    }
+
+    function spawnConfetti() {
+      const colors = ['#f43f5e', '#38bdf8', '#facc15', '#4ade80', '#a855f7', '#fb923c'];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = (20 + Math.random() * 60) + 'vw';
+        piece.style.top = (25 + Math.random() * 25) + 'vh';
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.setProperty('--tx', ((Math.random() - 0.5) * 320) + 'px');
+        piece.style.setProperty('--ty', (120 + Math.random() * 260) + 'px');
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 1350);
+      }
+    }
+
+    // 支援實體鍵盤輸入（方便電腦端測試）
+    window.addEventListener('keydown', (e) => {
+      if (document.getElementById('game-screen').classList.contains('hidden')) return;
+      if (!document.getElementById('intro-screen').classList.contains('hidden')) return;
+      if (e.key >= '0' && e.key <= '9') {
+        inputDigit(e.key);
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        backspaceBox();
+      } else if (e.key === 'Enter') {
+        handleMainAction();
+      }
+    });
+  </script>
+</body>
+</html>
