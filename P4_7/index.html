@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>聖誕數學小偵探：公因數和最大公因數大挑戰</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1b4332 0%, #081c15 100%);
+      color: #ffffff;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 背景飄雪 */
+    #snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -24px;
+      color: rgba(255, 255, 255, 0.72);
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-24px) rotate(0deg); opacity: 0.9; }
+      100% { transform: translateY(105vh) rotate(360deg); opacity: 0.15; }
+    }
+
+    /* 按鈕彈跳手感 */
+    .btn-bounce {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+    }
+    .btn-bounce:active {
+      transform: scale(0.95);
+    }
+
+    /* 聖誕卡片 */
+    .festive-card {
+      background: rgba(255, 255, 255, 0.98);
+      color: #1f2937;
+      border: 4px solid #f59e0b;
+      box-shadow: 0 22px 40px -10px rgba(0, 0, 0, 0.55), 0 0 24px rgba(245, 158, 11, 0.25);
+    }
+
+    /* 焦點輸入框光暈 */
+    .input-box-active {
+      border-color: #059669 !important;
+      background-color: #ecfdf5 !important;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25);
+    }
+
+    .input-box-error {
+      border-color: #dc2626 !important;
+      background-color: #fef2f2 !important;
+      box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.2);
+    }
+
+    .input-box-success {
+      border-color: #16a34a !important;
+      background-color: #f0fdf4 !important;
+    }
+
+    /* 游標閃爍 */
+    @keyframes blinkCursor {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .cursor-blink {
+      animation: blinkCursor 0.95s infinite;
+    }
+
+    /* 數字鍵盤按鍵 */
+    .keypad-btn {
+      transition: transform 0.08s ease, background-color 0.08s ease;
+    }
+    .keypad-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* 徽章彈出動畫 */
+    @keyframes popIn {
+      0% { transform: scale(0.4) rotate(-12deg); opacity: 0; }
+      75% { transform: scale(1.08) rotate(3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative">
+
+  <!-- 飄雪背景 -->
+  <div id="snow-container" aria-hidden="true"></div>
+
+  <!-- 頂部聖誕橫幅 -->
+  <header class="relative z-10 w-full bg-gradient-to-r from-red-800 via-red-700 to-red-800 border-b-4 border-amber-400 shadow-lg px-3 sm:px-5 py-2.5">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="text-3xl sm:text-4xl">🎅🔍</span>
+        <div>
+          <h1 class="text-lg sm:text-2xl font-black tracking-wide text-amber-300 drop-shadow">
+            聖誕數學小偵探
+          </h1>
+          <p class="text-xs sm:text-sm text-red-100 font-medium">
+            4SC 雙平板協作｜公因數和最大公因數大挑戰
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div id="header-team-badge" class="hidden bg-emerald-950/90 border-2 border-amber-300 text-amber-200 px-3 py-1 rounded-full text-xs sm:text-sm font-black">
+          第 1 組
+        </div>
+        <button id="sound-toggle-btn" type="button" onclick="toggleSound()" class="btn-bounce bg-amber-400 hover:bg-amber-300 text-red-950 font-black px-3 py-1.5 rounded-full text-xs sm:text-sm shadow flex items-center gap-1" title="切換音效">
+          <span id="sound-icon">🔊</span>
+          <span class="hidden sm:inline">音效開</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主遊戲區 -->
+  <main class="relative z-10 flex-1 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-4xl">
+
+      <!-- ==================== 畫面 1：首頁小組選擇 ==================== -->
+      <section id="screen-start" class="festive-card rounded-3xl p-5 sm:p-8 text-center">
+        <div class="inline-block bg-red-100 text-red-800 font-black px-4 py-1 rounded-full text-xs sm:text-sm mb-2.5 border border-red-300">
+          🎄 聖誕愛心送暖大行動｜平板 B 任務抽取與驗證中心 🎄
+        </div>
+        <h2 class="text-2xl sm:text-4xl font-black text-red-700 mb-2 leading-tight">
+          聖誕數學小偵探：大挑戰
+        </h2>
+        <p class="text-gray-700 text-sm sm:text-base mb-5 max-w-2xl mx-auto font-medium leading-relaxed">
+          請點選你們的小組抽取堂上專屬物資任務！<br class="hidden sm:inline" />
+          把抽出的兩個數字抄進 <span class="text-emerald-800 font-black">平板 A（Classkick 萬能範本）</span> 計算後，再回來輸入驗證！
+        </p>
+
+        <!-- 4 個堂上專屬小組 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-3xl mx-auto mb-5 text-left">
+          <!-- 第 1 組 -->
+          <button type="button" onclick="startMode('team1')"
+            class="btn-bounce p-4 sm:p-5 rounded-2xl border-4 border-amber-300 bg-amber-50 hover:bg-amber-100 hover:border-red-500 flex items-center gap-4 shadow-md">
+            <span class="text-5xl shrink-0">🍪</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black bg-amber-600 text-white px-2 py-0.5 rounded-md">第 1 組</span>
+                <span class="text-xs font-bold text-amber-800">堂上專屬 2 題任務</span>
+              </div>
+              <div class="text-xl sm:text-2xl font-black text-gray-900 mt-0.5">食物小隊</div>
+              <div class="text-xs sm:text-sm text-gray-600 font-bold mt-0.5">曲奇餅、棉花糖、朱古力、糖果</div>
+            </div>
+          </button>
+
+          <!-- 第 2 組 -->
+          <button type="button" onclick="startMode('team2')"
+            class="btn-bounce p-4 sm:p-5 rounded-2xl border-4 border-red-300 bg-red-50 hover:bg-red-100 hover:border-red-600 flex items-center gap-4 shadow-md">
+            <span class="text-5xl shrink-0">🧣</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black bg-red-600 text-white px-2 py-0.5 rounded-md">第 2 組</span>
+                <span class="text-xs font-bold text-red-800">堂上專屬 2 題任務</span>
+              </div>
+              <div class="text-xl sm:text-2xl font-black text-gray-900 mt-0.5">衣物小隊</div>
+              <div class="text-xs sm:text-sm text-gray-600 font-bold mt-0.5">聖誕帽、保暖襪、頸巾、手套</div>
+            </div>
+          </button>
+
+          <!-- 第 3 組 -->
+          <button type="button" onclick="startMode('team3')"
+            class="btn-bounce p-4 sm:p-5 rounded-2xl border-4 border-emerald-300 bg-emerald-50 hover:bg-emerald-100 hover:border-emerald-600 flex items-center gap-4 shadow-md">
+            <span class="text-5xl shrink-0">🧸</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black bg-emerald-700 text-white px-2 py-0.5 rounded-md">第 3 組</span>
+                <span class="text-xs font-bold text-emerald-800">堂上專屬 2 題任務</span>
+              </div>
+              <div class="text-xl sm:text-2xl font-black text-gray-900 mt-0.5">玩具小隊</div>
+              <div class="text-xs sm:text-sm text-gray-600 font-bold mt-0.5">小熊公仔、玩具車、魔術方塊、積木</div>
+            </div>
+          </button>
+
+          <!-- 第 4 組 -->
+          <button type="button" onclick="startMode('team4')"
+            class="btn-bounce p-4 sm:p-5 rounded-2xl border-4 border-sky-300 bg-sky-50 hover:bg-sky-100 hover:border-sky-600 flex items-center gap-4 shadow-md">
+            <span class="text-5xl shrink-0">✏️</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black bg-sky-700 text-white px-2 py-0.5 rounded-md">第 4 組</span>
+                <span class="text-xs font-bold text-sky-800">堂上專屬 2 題任務</span>
+              </div>
+              <div class="text-xl sm:text-2xl font-black text-gray-900 mt-0.5">文具小隊</div>
+              <div class="text-xs sm:text-sm text-gray-600 font-bold mt-0.5">聖誕鉛筆、擦膠、間尺、螢光筆</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- 課後加練挑戰按鈕 -->
+        <div class="max-w-3xl mx-auto pt-3 border-t-2 border-dashed border-gray-300">
+          <button type="button" onclick="startMode('practice')"
+            class="btn-bounce w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 hover:from-purple-600 hover:to-indigo-600 text-white font-black text-base sm:text-lg shadow-lg border-b-4 border-purple-950 flex items-center justify-center gap-2.5">
+            <span class="text-2xl">🎲</span>
+            <span>隨機題目挑戰（每局 5 題｜完成堂上任務一及任務二後可隨時挑戰）</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 畫面 2：雙平板協作答題畫面 ==================== -->
+      <section id="screen-quiz" class="hidden festive-card rounded-3xl p-4 sm:p-6">
+        <!-- 頂部進度列 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-gray-200">
+          <div class="flex items-center gap-2">
+            <span class="bg-red-700 text-white font-black px-3.5 py-1 rounded-xl text-sm sm:text-base">
+              <span id="q-task-label">任務一</span>（第 <span id="q-current">1</span> / <span id="q-total">2</span> 題）
+            </span>
+            <span id="q-badge-tag" class="bg-amber-100 text-amber-900 font-extrabold px-3 py-1 rounded-xl text-xs sm:text-sm border border-amber-300">
+              堂上專屬物資任務
+            </span>
+          </div>
+
+          <button type="button" onclick="backToHome()" class="text-xs sm:text-sm font-bold text-gray-500 hover:text-red-600 px-2.5 py-1 rounded-lg border border-gray-300 bg-gray-50">
+            ↩ 返回選組
+          </button>
+        </div>
+
+        <!-- 雙平板協作步驟提醒條（動態切換分組任務與隨機模式） -->
+        <div id="collab-banner" class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white rounded-2xl px-4 py-3 mb-3.5 border-2 border-amber-400 shadow-md">
+          <p id="collab-banner-text" class="text-xs sm:text-sm md:text-base font-black leading-relaxed">
+            📱 雙平板協作步驟提醒：1️⃣ 先把本題的兩個數字抄到 <span class="text-amber-300 underline">平板 A（Classkick 任務一）</span> 完成列舉算式 ➡️ 2️⃣ 算好後再回到本頁輸入「所有公因數」和「最大公因數」驗證！
+          </p>
+        </div>
+
+        <!-- 醒目物資大數字展示卡（方便學生抄寫到 Classkick） -->
+        <div class="bg-gradient-to-br from-amber-50 via-orange-50 to-red-50 border-3 border-amber-400 rounded-2xl p-3.5 sm:p-4 mb-4 shadow-inner">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-2 mb-3">
+            <p id="question-story" class="text-sm sm:text-base font-extrabold text-gray-800 text-center sm:text-left">
+              要把以下兩批聖誕物資全部用盡並平均放進禮物袋，請找出「所有公因數」和「最大公因數」：
+            </p>
+            <span id="classkick-task-pill" class="shrink-0 bg-red-600 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-full shadow">
+              📝 請在 Classkick 完成任務一的算式計算
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 sm:gap-5 max-w-xl mx-auto">
+            <!-- 物資 A 卡片 -->
+            <div class="bg-white border-4 border-red-400 rounded-2xl p-3 text-center shadow-md flex flex-col items-center justify-center">
+              <div class="flex items-center gap-1.5 mb-1">
+                <span id="item1-icon" class="text-2xl sm:text-3xl">🍪</span>
+                <span id="item1-name" class="text-sm sm:text-base font-black text-red-800">曲奇餅</span>
+              </div>
+              <div id="item1-num" class="text-4xl sm:text-6xl font-black text-red-600 tracking-tight leading-none my-1">
+                8
+              </div>
+              <div id="item1-unit" class="text-xs sm:text-sm font-extrabold text-gray-500">塊</div>
+            </div>
+
+            <!-- 物資 B 卡片 -->
+            <div class="bg-white border-4 border-emerald-500 rounded-2xl p-3 text-center shadow-md flex flex-col items-center justify-center">
+              <div class="flex items-center gap-1.5 mb-1">
+                <span id="item2-icon" class="text-2xl sm:text-3xl">🍡</span>
+                <span id="item2-name" class="text-sm sm:text-base font-black text-emerald-800">棉花糖</span>
+              </div>
+              <div id="item2-num" class="text-4xl sm:text-6xl font-black text-emerald-700 tracking-tight leading-none my-1">
+                12
+              </div>
+              <div id="item2-unit" class="text-xs sm:text-sm font-extrabold text-gray-500">粒</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 雙欄位輸入區（點擊切換焦點） -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3.5">
+          <!-- 輸入框 1：所有公因數 -->
+          <div class="md:col-span-7">
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-sm sm:text-base font-black text-emerald-950">
+                ① 所有公因數 <span class="text-xs font-bold text-red-600">（用逗號「,」分隔）</span>
+              </label>
+              <span id="status-tag-all" class="hidden text-xs font-black px-2 py-0.5 rounded-full"></span>
+            </div>
+            <div id="box-all" onclick="setActiveField('all')"
+              class="input-box-active cursor-pointer w-full min-h-[56px] sm:min-h-[62px] bg-white border-4 border-gray-300 rounded-2xl px-3.5 py-2 flex items-center justify-between transition-all">
+              <div class="flex items-center overflow-x-auto">
+                <span id="text-all" class="text-2xl sm:text-3xl font-black text-gray-900 tracking-wider"></span>
+                <span id="cursor-all" class="inline-block w-1 h-7 bg-emerald-600 ml-1 cursor-blink"></span>
+                <span id="placeholder-all" class="text-gray-400 text-sm sm:text-base font-bold">點此輸入，例如：1, 2, 4</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 輸入框 2：最大公因數 -->
+          <div class="md:col-span-5">
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-sm sm:text-base font-black text-emerald-950">
+                ② 最大公因數 <span class="text-xs font-bold text-gray-600">（單一數字）</span>
+              </label>
+              <span id="status-tag-gcf" class="hidden text-xs font-black px-2 py-0.5 rounded-full"></span>
+            </div>
+            <div id="box-gcf" onclick="setActiveField('gcf')"
+              class="cursor-pointer w-full min-h-[56px] sm:min-h-[62px] bg-white border-4 border-gray-300 rounded-2xl px-3.5 py-2 flex items-center justify-between transition-all">
+              <div class="flex items-center overflow-x-auto">
+                <span id="text-gcf" class="text-2xl sm:text-3xl font-black text-gray-900 tracking-wider"></span>
+                <span id="cursor-gcf" class="hidden inline-block w-1 h-7 bg-emerald-600 ml-1 cursor-blink"></span>
+                <span id="placeholder-gcf" class="text-gray-400 text-sm sm:text-base font-bold">點此輸入，例如：4</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 專屬平板觸控數字鍵盤 -->
+        <div id="keypad-container" class="bg-gray-100 p-2.5 sm:p-3.5 rounded-2xl border-2 border-gray-300">
+          <!-- 第一行：1 2 3 4 5 -->
+          <div class="grid grid-cols-5 gap-2 mb-2">
+            <button type="button" onclick="pressKey('1')" class="keypad-btn bg-white hover:bg-amber-50 text-gray-900 font-black text-2xl sm:text-3xl py-2.5 sm:py-3 rounded-xl shadow border-b-4 border-gray-300">1</button>
+            <button type="button" onclick="pressKey('2')" class="keypad-btn bg-white hover:bg-amber-50 text-gray-900 font-black text-2xl sm:text-3xl py-2.5 sm:py-3 rounded-xl shadow border-b-4 border-gray-300">2</button>
+            <button type="button" onclick="pressKey('3')" class="keypad-btn bg-white hover:bg-amber-50 text-gray-900 font-black text-2xl sm:text-3xl py-2.5 sm:py-3 rounded-xl shadow border-b-4 border-gray-300">3</button>
+            <button type="button" onclick="pressKey('4')" class="keypad-btn bg-white hover:bg-amber-50 text-gray-900 font-black text-2xl sm:text-3xl py-2.5 sm:py-3 rounded-xl shadow border-b-4 border-gray-300">4</button>
+            <button type="button" onclick="pressKey('5')" class="keypad-btn bg-white hover:bg-amber-50 text-gray-900 font-black text-2xl sm:text-3xl py-2.5 sm:py-3 rounded-xl shadow border-b-4 border-gray-300">5</button>
+          </div>
+          <!-- 第二行：6 7 8 9 0 -->
+          <div class="grid grid-cols-5 gap-2 mb-2">
+            <button type="button" onclick="pressKey('6')" class="keypad-btn bg-white hover:bg-amber-50 text-gray-900 font-black text-2xl sm:text-3xl py-2.5 sm:py-3 rounded-xl shadow border-b-4 border-gray-300">6</button>
+            <button type="button" onclick="pressKey('7')" class="keypad-btn bg-white hover:bg-amber-50 text-gray-900 font-black text-2xl sm:text-3xl py-2.5 sm:py-3 rounded-xl shadow border-b-4 border-gray-300">7</button>
+            <button type="button" onclick="pressKey('8')" class="keypad-btn bg-white hover:bg-amber-50 text-gray-900 font-black text-2xl sm:text-3xl py-2.5 sm:py-3 rounded-xl shadow border-b-4 border-gray-300">8</button>
+            <button type="button" onclick="pressKey('9')" class="keypad-btn bg-white hover:bg-amber-50 text-gray-900 font-black text-2xl sm:text-3xl py-2.5 sm:py-3 rounded-xl shadow border-b-4 border-gray-300">9</button>
+            <button type="button" onclick="pressKey('0')" class="keypad-btn bg-white hover:bg-amber-50 text-gray-900 font-black text-2xl sm:text-3xl py-2.5 sm:py-3 rounded-xl shadow border-b-4 border-gray-300">0</button>
+          </div>
+          <!-- 第三行功能鍵：逗號 , | 退格 ⌫ | 清除 C | 切換欄位 | 確認送出驗證 -->
+          <div class="grid grid-cols-12 gap-2">
+            <button type="button" onclick="pressKey(',')" class="col-span-2 keypad-btn bg-amber-300 hover:bg-amber-200 text-amber-950 font-black text-xl sm:text-2xl py-2.5 rounded-xl shadow border-b-4 border-amber-500 flex flex-col items-center justify-center leading-none">
+              <span>,</span>
+              <span class="text-[10px] sm:text-xs font-extrabold mt-0.5">逗號</span>
+            </button>
+            <button type="button" onclick="backspaceInput()" class="col-span-2 keypad-btn bg-orange-200 hover:bg-orange-100 text-orange-950 font-black text-lg sm:text-xl py-2.5 rounded-xl shadow border-b-4 border-orange-400">
+              ⌫
+            </button>
+            <button type="button" onclick="clearActiveField()" class="col-span-2 keypad-btn bg-gray-300 hover:bg-gray-200 text-gray-900 font-black text-lg sm:text-xl py-2.5 rounded-xl shadow border-b-4 border-gray-400">
+              C
+            </button>
+            <button type="button" onclick="toggleActiveField()" class="col-span-2 keypad-btn bg-sky-200 hover:bg-sky-100 text-sky-950 font-black text-xs sm:text-sm py-2.5 rounded-xl shadow border-b-4 border-sky-400 leading-tight">
+              ⇄ 切換<br/>輸入框
+            </button>
+            <button type="button" onclick="submitAnswer()" class="col-span-4 keypad-btn bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white font-black text-base sm:text-lg py-2.5 rounded-xl shadow-md border-b-4 border-emerald-900">
+              ✅ 確認送出驗證
+            </button>
+          </div>
+        </div>
+
+        <!-- 即時診斷回饋區（絕不透露答案） -->
+        <div id="feedback-box" class="hidden rounded-2xl p-4 mt-3.5 border-4">
+          <div class="flex items-start gap-3">
+            <span id="feedback-icon" class="text-3xl sm:text-4xl shrink-0">🎁</span>
+            <div class="flex-1">
+              <h3 id="feedback-title" class="text-base sm:text-lg font-black mb-1">標題</h3>
+              <p id="feedback-detail" class="text-sm sm:text-base font-bold leading-relaxed"></p>
+            </div>
+          </div>
+          <div id="next-btn-container" class="hidden mt-3 text-right">
+            <button type="button" id="next-btn" onclick="nextQuestion()"
+              class="btn-bounce w-full sm:w-auto px-7 py-3 bg-red-600 hover:bg-red-500 text-white text-base sm:text-lg font-black rounded-xl shadow-md border-b-4 border-red-900">
+              前往下一題 ➡️
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 畫面 3：過關結算畫面 ==================== -->
+      <section id="screen-result" class="hidden festive-card rounded-3xl p-6 sm:p-9 text-center">
+        <div class="pop-in text-6xl sm:text-7xl mb-3">🏆🎅🎁</div>
+        <div id="result-team-badge" class="inline-block bg-emerald-100 text-emerald-900 font-black px-4 py-1.5 rounded-full text-sm sm:text-base mb-2 border border-emerald-300">
+          第 1 組：🍪 食物小隊
+        </div>
+        <h2 id="result-title" class="text-2xl sm:text-4xl font-black text-red-700 mb-3">
+          任務大成功！聖誕禮物完美打包！
+        </h2>
+
+        <!-- 任務統計徽章列 -->
+        <div class="flex flex-wrap justify-center gap-3 my-4">
+          <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl px-5 py-3">
+            <div class="text-xs font-extrabold text-amber-800">完成任務數</div>
+            <div id="stat-solved" class="text-2xl sm:text-3xl font-black text-amber-600">2 / 2 題</div>
+          </div>
+          <div class="bg-emerald-50 border-2 border-emerald-400 rounded-2xl px-5 py-3">
+            <div class="text-xs font-extrabold text-emerald-800">累計提交次數</div>
+            <div id="stat-attempts" class="text-2xl sm:text-3xl font-black text-emerald-700">2 次</div>
+          </div>
+        </div>
+
+        <p id="result-encouragement" class="text-gray-700 text-base sm:text-lg font-bold mb-7 max-w-xl mx-auto leading-relaxed">
+          太棒了！你們透過平板 A（Classkick）與平板 B 的默契合作，成功把所有聖誕愛心物資平均分配好！
+        </p>
+
+        <!-- 操作按鈕 -->
+        <div class="flex flex-col sm:flex-row justify-center gap-3.5">
+          <button type="button" id="result-random-btn" onclick="startMode('practice')"
+            class="btn-bounce px-7 py-4 bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-600 hover:to-indigo-600 text-white text-base sm:text-lg font-black rounded-2xl shadow-lg border-b-4 border-purple-950">
+            🎲 任務完成！開始隨機題目挑戰
+          </button>
+          <button type="button" onclick="backToHome()"
+            class="btn-bounce px-7 py-4 bg-amber-400 hover:bg-amber-300 text-red-950 text-base sm:text-lg font-black rounded-2xl shadow-lg border-b-4 border-amber-600">
+            🏠 返回選組畫面
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="relative z-10 text-center text-emerald-200/80 text-xs py-2 px-4">
+    馬鞍山聖若瑟小學 4SC 數學科｜《聖誕愛心送暖大行動》雙平板協作互動遊戲
+  </footer>
+
+  <!-- ==================== JavaScript 核心邏輯 ==================== -->
+  <script>
+    // 1. 四個小組堂上專屬任務資料（完全對應 Classkick 萬能範本）
+    const TEAM_TASKS = {
+      team1: {
+        badge: "第 1 組｜🍪 食物小隊（基礎組 A）",
+        tagLabel: "🍪 食物小隊・堂上專屬任務",
+        tasks: [
+          {
+            item1: { icon: "🍪", name: "曲奇餅", num: 8, unit: "塊" },
+            item2: { icon: "🍡", name: "棉花糖", num: 12, unit: "粒" },
+            allFactors: [1, 2, 4],
+            gcf: 4
+          },
+          {
+            item1: { icon: "🍫", name: "朱古力", num: 16, unit: "粒" },
+            item2: { icon: "🍬", name: "糖果", num: 20, unit: "粒" },
+            allFactors: [1, 2, 4],
+            gcf: 4
+          }
+        ]
+      },
+      team2: {
+        badge: "第 2 組｜🧣 衣物小隊（基礎組 B）",
+        tagLabel: "🧣 衣物小隊・堂上專屬任務",
+        tasks: [
+          {
+            item1: { icon: "🎅", name: "聖誕帽", num: 10, unit: "頂" },
+            item2: { icon: "🧦", name: "保暖襪", num: 15, unit: "雙" },
+            allFactors: [1, 5],
+            gcf: 5
+          },
+          {
+            item1: { icon: "🧣", name: "頸巾", num: 14, unit: "條" },
+            item2: { icon: "🧤", name: "手套", num: 21, unit: "對" },
+            allFactors: [1, 7],
+            gcf: 7
+          }
+        ]
+      },
+      team3: {
+        badge: "第 3 組｜🧸 玩具小隊（規律探索組）",
+        tagLabel: "🧸 玩具小隊・堂上專屬任務",
+        tasks: [
+          {
+            item1: { icon: "🧸", name: "小熊公仔", num: 7, unit: "隻" },
+            item2: { icon: "🚗", name: "玩具車", num: 9, unit: "輛" },
+            allFactors: [1],
+            gcf: 1
+          },
+          {
+            item1: { icon: "🧊", name: "魔術方塊", num: 8, unit: "個" },
+            item2: { icon: "🧱", name: "積木", num: 15, unit: "盒" },
+            allFactors: [1],
+            gcf: 1
+          }
+        ]
+      },
+      team4: {
+        badge: "第 4 組｜✏️ 文具小隊（進階挑戰組）",
+        tagLabel: "✏️ 文具小隊・堂上專屬任務",
+        tasks: [
+          {
+            item1: { icon: "✏️", name: "聖誕鉛筆", num: 24, unit: "枝" },
+            item2: { icon: "🧼", name: "擦膠", num: 36, unit: "塊" },
+            allFactors: [1, 2, 3, 4, 6, 12],
+            gcf: 12
+          },
+          {
+            item1: { icon: "📏", name: "間尺", num: 18, unit: "把" },
+            item2: { icon: "🖍️", name: "螢光筆", num: 30, unit: "支" },
+            allFactors: [1, 2, 3, 6],
+            gcf: 6
+          }
+        ]
+      }
+    };
+
+    // 2. 課後加練大題庫（16 題聖誕物資分配題，每次隨機抽 5 題）
+    const PRACTICE_POOL = [
+      { item1: { icon: "🍪", name: "薑餅人", num: 6, unit: "塊" }, item2: { icon: "🍫", name: "朱古力", num: 9, unit: "粒" }, allFactors: [1, 3], gcf: 3 },
+      { item1: { icon: "🎅", name: "聖誕帽", num: 8, unit: "頂" }, item2: { icon: "🧦", name: "聖誕襪", num: 12, unit: "雙" }, allFactors: [1, 2, 4], gcf: 4 },
+      { item1: { icon: "🍎", name: "平安果", num: 10, unit: "個" }, item2: { icon: "🍊", name: "甜橙", num: 15, unit: "個" }, allFactors: [1, 5], gcf: 5 },
+      { item1: { icon: "🖊️", name: "紅筆", num: 12, unit: "枝" }, item2: { icon: "🖋️", name: "藍筆", num: 18, unit: "枝" }, allFactors: [1, 2, 3, 6], gcf: 6 },
+      { item1: { icon: "🧣", name: "頸巾", num: 14, unit: "條" }, item2: { icon: "🧤", name: "手套", num: 21, unit: "對" }, allFactors: [1, 7], gcf: 7 },
+      { item1: { icon: "🍡", name: "棉花糖", num: 16, unit: "粒" }, item2: { icon: "🍪", name: "曲奇餅", num: 24, unit: "塊" }, allFactors: [1, 2, 4, 8], gcf: 8 },
+      { item1: { icon: "📚", name: "故事書", num: 20, unit: "本" }, item2: { icon: "🖍️", name: "顏色筆", num: 30, unit: "盒" }, allFactors: [1, 2, 5, 10], gcf: 10 },
+      { item1: { icon: "💌", name: "聖誕卡", num: 24, unit: "張" }, item2: { icon: "🔔", name: "小鈴鐺", num: 36, unit: "個" }, allFactors: [1, 2, 3, 4, 6, 12], gcf: 12 },
+      { item1: { icon: "🍬", name: "水果糖", num: 6, unit: "粒" }, item2: { icon: "🍭", name: "波板糖", num: 8, unit: "枝" }, allFactors: [1, 2], gcf: 2 },
+      { item1: { icon: "🎀", name: "蝴蝶結", num: 9, unit: "個" }, item2: { icon: "⭐", name: "金色星星", num: 12, unit: "顆" }, allFactors: [1, 3], gcf: 3 },
+      { item1: { icon: "🧁", name: "杯子蛋糕", num: 12, unit: "個" }, item2: { icon: "🍩", name: "冬甩", num: 16, unit: "個" }, allFactors: [1, 2, 4], gcf: 4 },
+      { item1: { icon: "📓", name: "筆記簿", num: 10, unit: "本" }, item2: { icon: "✏️", name: "鉛筆", num: 20, unit: "枝" }, allFactors: [1, 2, 5, 10], gcf: 10 },
+      { item1: { icon: "🎨", name: "水彩盒", num: 18, unit: "盒" }, item2: { icon: "🖌️", name: "畫筆", num: 24, unit: "枝" }, allFactors: [1, 2, 3, 6], gcf: 6 },
+      { item1: { icon: "🧸", name: "小熊公仔", num: 5, unit: "隻" }, item2: { icon: "🚗", name: "玩具車", num: 8, unit: "輛" }, allFactors: [1], gcf: 1 },
+      { item1: { icon: "🧩", name: "拼圖", num: 9, unit: "盒" }, item2: { icon: "🎲", name: "骰子套裝", num: 10, unit: "套" }, allFactors: [1], gcf: 1 },
+      { item1: { icon: "🕯️", name: "聖誕蠟燭", num: 15, unit: "枝" }, item2: { icon: "🎄", name: "迷你聖誕樹", num: 25, unit: "棵" }, allFactors: [1, 5], gcf: 5 }
+    ];
+
+    // 3. 遊戲狀態
+    let currentMode = "team1";
+    let currentBadgeText = "";
+    let currentTagLabel = "";
+    let taskList = [];
+    let taskIndex = 0;
+    let activeField = "all"; // "all" | "gcf"
+    let inputAll = "";
+    let inputGcf = "";
+    let isTaskSolved = false;
+    let totalAttempts = 0;
+    let soundEnabled = true;
+
+    // 4. Web Audio 音效合成（無需外部檔案）
+    let audioCtx = null;
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, type, duration, delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        if (ctx.state === "suspended") ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function playKeySound() { playTone(740, "sine", 0.055, 0); }
+    function playSwitchSound() { playTone(560, "sine", 0.06, 0); }
+    function playSuccessSound() {
+      playTone(523.25, "sine", 0.14, 0);
+      playTone(659.25, "sine", 0.14, 0.1);
+      playTone(783.99, "sine", 0.22, 0.2);
+      playTone(1046.5, "triangle", 0.35, 0.3);
+    }
+    function playErrorSound() {
+      playTone(290, "triangle", 0.18, 0);
+      playTone(235, "triangle", 0.26, 0.14);
+    }
+    function playVictorySound() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      const times = [0, 0.11, 0.22, 0.34, 0.48, 0.62];
+      notes.forEach((n, i) => playTone(n, "triangle", 0.24, times[i]));
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("sound-icon").textContent = soundEnabled ? "🔊" : "🔇";
+      document.querySelector("#sound-toggle-btn span:last-child").textContent = soundEnabled ? "音效開" : "靜音";
+    }
+
+    // 5. 初始化飄雪
+    function initSnowflakes() {
+      const container = document.getElementById("snow-container");
+      const symbols = ["❄", "❅", "❆", "✨"];
+      for (let i = 0; i < 20; i++) {
+        const el = document.createElement("span");
+        el.className = "snowflake";
+        el.textContent = symbols[i % symbols.length];
+        el.style.left = Math.random() * 100 + "vw";
+        el.style.fontSize = (12 + Math.random() * 14) + "px";
+        el.style.animationDuration = (7 + Math.random() * 10) + "s";
+        el.style.animationDelay = (Math.random() * 7) + "s";
+        container.appendChild(el);
+      }
+    }
+
+    // 6. 啟動小組模式或課後加練模式
+    function startMode(modeKey) {
+      currentMode = modeKey;
+      taskIndex = 0;
+      totalAttempts = 0;
+
+      if (modeKey === "practice") {
+        currentBadgeText = "🎲 隨機題目挑戰（每局 5 題）";
+        currentTagLabel = "🎲 隨機挑戰・聖誕物資分配";
+        // 從 16 題中隨機抽出 5 題
+        taskList = [...PRACTICE_POOL].sort(() => Math.random() - 0.5).slice(0, 5);
+      } else {
+        const teamData = TEAM_TASKS[modeKey];
+        currentBadgeText = teamData.badge;
+        currentTagLabel = teamData.tagLabel;
+        taskList = teamData.tasks;
+      }
+
+      const headerBadge = document.getElementById("header-team-badge");
+      headerBadge.textContent = currentBadgeText;
+      headerBadge.classList.remove("hidden");
+
+      document.getElementById("screen-start").classList.add("hidden");
+      document.getElementById("screen-result").classList.add("hidden");
+      document.getElementById("screen-quiz").classList.remove("hidden");
+
+      loadTask();
+    }
+
+    // 7. 載入當前題目
+    function loadTask() {
+      isTaskSolved = false;
+      inputAll = "";
+      inputGcf = "";
+      activeField = "all";
+
+      const task = taskList[taskIndex];
+      const taskChineseName = taskIndex === 0 ? "任務一" : "任務二";
+      const isPractice = currentMode === "practice";
+
+      document.getElementById("q-task-label").textContent = isPractice ? `隨機挑戰` : taskChineseName;
+      document.getElementById("q-current").textContent = taskIndex + 1;
+      document.getElementById("q-total").textContent = taskList.length;
+      document.getElementById("q-badge-tag").textContent = currentTagLabel;
+
+      const collabBanner = document.getElementById("collab-banner");
+      const collabBannerText = document.getElementById("collab-banner-text");
+      const classkickPill = document.getElementById("classkick-task-pill");
+
+      if (isPractice) {
+        collabBanner.className = "bg-gradient-to-r from-indigo-900 via-purple-900 to-indigo-900 text-white rounded-2xl px-4 py-3 mb-3.5 border-2 border-amber-300 shadow-md";
+        collabBannerText.innerHTML = `🧠 隨機挑戰模式：你可以直接用心算或在草稿紙列出因數，找出以下兩批物資的「所有公因數」和「最大公因數」再輸入驗證！`;
+        classkickPill.textContent = "🎲 隨機挑戰題｜可用草稿紙或心算";
+        classkickPill.className = "shrink-0 bg-purple-700 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-full shadow";
+      } else {
+        collabBanner.className = "bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white rounded-2xl px-4 py-3 mb-3.5 border-2 border-amber-400 shadow-md";
+        collabBannerText.innerHTML = `📱 雙平板協作步驟提醒：1️⃣ 先把本題的兩個數字抄到 <span class="text-amber-300 underline">平板 A（Classkick ${taskChineseName}）</span> 完成列舉算式 ➡️ 2️⃣ 算好後再回到本頁輸入「所有公因數」和「最大公因數」驗證！`;
+        classkickPill.textContent = `📝 請在 Classkick 完成${taskChineseName}的算式計算`;
+        classkickPill.className = "shrink-0 bg-red-600 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-full shadow";
+      }
+
+      document.getElementById("item1-icon").textContent = task.item1.icon;
+      document.getElementById("item1-name").textContent = task.item1.name;
+      document.getElementById("item1-num").textContent = task.item1.num;
+      document.getElementById("item1-unit").textContent = task.item1.unit;
+
+      document.getElementById("item2-icon").textContent = task.item2.icon;
+      document.getElementById("item2-name").textContent = task.item2.name;
+      document.getElementById("item2-num").textContent = task.item2.num;
+      document.getElementById("item2-unit").textContent = task.item2.unit;
+
+      // 重設欄位狀態
+      resetFieldStyles();
+      updateInputsDisplay();
+      setActiveField("all", true);
+
+      document.getElementById("keypad-container").classList.remove("hidden");
+      document.getElementById("feedback-box").classList.add("hidden");
+      document.getElementById("next-btn-container").classList.add("hidden");
+    }
+
+    function resetFieldStyles() {
+      const boxAll = document.getElementById("box-all");
+      const boxGcf = document.getElementById("box-gcf");
+      boxAll.classList.remove("input-box-error", "input-box-success");
+      boxGcf.classList.remove("input-box-error", "input-box-success");
+      document.getElementById("status-tag-all").classList.add("hidden");
+      document.getElementById("status-tag-gcf").classList.add("hidden");
+    }
+
+    // 8. 切換目前輸入欄位（"all" 或 "gcf"）
+    function setActiveField(field, silent = false) {
+      if (isTaskSolved) return;
+      activeField = field;
+      if (!silent) playSwitchSound();
+
+      const boxAll = document.getElementById("box-all");
+      const boxGcf = document.getElementById("box-gcf");
+      const cursorAll = document.getElementById("cursor-all");
+      const cursorGcf = document.getElementById("cursor-gcf");
+
+      if (field === "all") {
+        boxAll.classList.add("input-box-active");
+        boxGcf.classList.remove("input-box-active");
+        cursorAll.classList.remove("hidden");
+        cursorGcf.classList.add("hidden");
+      } else {
+        boxGcf.classList.add("input-box-active");
+        boxAll.classList.remove("input-box-active");
+        cursorGcf.classList.remove("hidden");
+        cursorAll.classList.add("hidden");
+      }
+    }
+
+    function toggleActiveField() {
+      if (isTaskSolved) return;
+      setActiveField(activeField === "all" ? "gcf" : "all");
+    }
+
+    // 9. 觸控數字鍵盤操作
+    function pressKey(char) {
+      if (isTaskSolved) return;
+      resetFieldStyles();
+
+      if (activeField === "all") {
+        if (inputAll.length >= 32) return;
+        if (char === ",") {
+          if (inputAll.length === 0 || inputAll.endsWith(", ") || inputAll.endsWith(",")) return;
+          inputAll += ", ";
+        } else {
+          inputAll += char;
+        }
+      } else {
+        // 最大公因數欄位只接受單一數字，不接受逗號
+        if (char === ",") return;
+        if (inputGcf.length >= 6) return;
+        inputGcf += char;
+      }
+
+      playKeySound();
+      updateInputsDisplay();
+    }
+
+    function backspaceInput() {
+      if (isTaskSolved) return;
+      resetFieldStyles();
+
+      if (activeField === "all") {
+        if (inputAll.length === 0) return;
+        inputAll = inputAll.endsWith(", ") ? inputAll.slice(0, -2) : inputAll.slice(0, -1);
+      } else {
+        if (inputGcf.length === 0) return;
+        inputGcf = inputGcf.slice(0, -1);
+      }
+
+      playKeySound();
+      updateInputsDisplay();
+    }
+
+    function clearActiveField() {
+      if (isTaskSolved) return;
+      resetFieldStyles();
+
+      if (activeField === "all") {
+        inputAll = "";
+      } else {
+        inputGcf = "";
+      }
+
+      playKeySound();
+      updateInputsDisplay();
+    }
+
+    function updateInputsDisplay() {
+      document.getElementById("text-all").textContent = inputAll;
+      document.getElementById("placeholder-all").classList.toggle("hidden", inputAll.length > 0);
+
+      document.getElementById("text-gcf").textContent = inputGcf;
+      document.getElementById("placeholder-gcf").classList.toggle("hidden", inputGcf.length > 0);
+    }
+
+    // 10. 解析並驗證雙欄位答案（絕不透露標準答案）
+    function parseNumberList(raw) {
+      const parts = raw.replace(/，/g, ",").split(",");
+      const result = [];
+      for (const p of parts) {
+        const trimmed = p.trim();
+        if (trimmed === "") continue;
+        if (!/^\d+$/.test(trimmed)) return null;
+        result.push(parseInt(trimmed, 10));
+      }
+      return result;
+    }
+
+    function submitAnswer() {
+      if (isTaskSolved) return;
+
+      const userAllList = parseNumberList(inputAll);
+      const userGcfList = parseNumberList(inputGcf);
+
+      const feedbackBox = document.getElementById("feedback-box");
+      const feedbackIcon = document.getElementById("feedback-icon");
+      const feedbackTitle = document.getElementById("feedback-title");
+      const feedbackDetail = document.getElementById("feedback-detail");
+      const nextBtnContainer = document.getElementById("next-btn-container");
+
+      feedbackBox.classList.remove("hidden", "bg-emerald-50", "border-emerald-500", "text-emerald-950", "bg-amber-50", "border-amber-500", "text-amber-950", "bg-red-50", "border-red-500", "text-red-950");
+
+      // 檢查是否有空白未填
+      if (!userAllList || userAllList.length === 0 || !userGcfList || userGcfList.length === 0) {
+        playErrorSound();
+        feedbackBox.classList.add("bg-amber-50", "border-amber-500", "text-amber-950");
+        nextBtnContainer.classList.add("hidden");
+        feedbackIcon.textContent = "✏️";
+        feedbackTitle.textContent = "兩個欄位都要填寫才可驗證喔！";
+        feedbackDetail.textContent = "請先填好「① 所有公因數」和「② 最大公因數」，再按「確認送出驗證」。";
+        return;
+      }
+
+      totalAttempts++;
+      const task = taskList[taskIndex];
+
+      // 比對「所有公因數」（忽略順序與空格，但不可漏寫或多寫）
+      const uniqueSortedUserAll = Array.from(new Set(userAllList)).sort((a, b) => a - b);
+      const expectedAll = [...task.allFactors].sort((a, b) => a - b);
+      const isAllCorrect =
+        uniqueSortedUserAll.length === expectedAll.length &&
+        uniqueSortedUserAll.every((val, idx) => val === expectedAll[idx]);
+
+      // 比對「最大公因數」（單一數字）
+      const isGcfCorrect = (userGcfList.length === 1 && userGcfList[0] === task.gcf);
+
+      const boxAll = document.getElementById("box-all");
+      const boxGcf = document.getElementById("box-gcf");
+      const tagAll = document.getElementById("status-tag-all");
+      const tagGcf = document.getElementById("status-tag-gcf");
+
+      boxAll.classList.remove("input-box-active", "input-box-error", "input-box-success");
+      boxGcf.classList.remove("input-box-active", "input-box-error", "input-box-success");
+      tagAll.classList.remove("hidden", "bg-emerald-600", "bg-red-600", "text-white");
+      tagGcf.classList.remove("hidden", "bg-emerald-600", "bg-red-600", "text-white");
+
+      if (isAllCorrect) {
+        boxAll.classList.add("input-box-success");
+        tagAll.textContent = "✔ 正確";
+        tagAll.classList.add("bg-emerald-600", "text-white");
+      } else {
+        boxAll.classList.add("input-box-error");
+        tagAll.textContent = "✘ 再檢查";
+        tagAll.classList.add("bg-red-600", "text-white");
+      }
+
+      if (isGcfCorrect) {
+        boxGcf.classList.add("input-box-success");
+        tagGcf.textContent = "✔ 正確";
+        tagGcf.classList.add("bg-emerald-600", "text-white");
+      } else {
+        boxGcf.classList.add("input-box-error");
+        tagGcf.textContent = "✘ 再檢查";
+        tagGcf.classList.add("bg-red-600", "text-white");
+      }
+
+      // 情況 1：兩欄全對 -> 過關！
+      if (isAllCorrect && isGcfCorrect) {
+        isTaskSolved = true;
+        playSuccessSound();
+        document.getElementById("cursor-all").classList.add("hidden");
+        document.getElementById("cursor-gcf").classList.add("hidden");
+        document.getElementById("keypad-container").classList.add("hidden");
+        nextBtnContainer.classList.remove("hidden");
+
+        const taskChineseName = taskIndex === 0 ? "任務一" : "任務二";
+        const isPractice = currentMode === "practice";
+
+        feedbackBox.classList.add("bg-emerald-50", "border-emerald-500", "text-emerald-950");
+        feedbackIcon.textContent = "🎉";
+        feedbackTitle.textContent = isPractice
+          ? "🎁 驗證成功！聖誕禮物打包完成！"
+          : `🎁 ${taskChineseName}驗證成功！請確認 Classkick 算式已填妥！`;
+        feedbackDetail.textContent = isPractice
+          ? `太厲害了！「${task.item1.name}（${task.item1.num}）」和「${task.item2.name}（${task.item2.num}）」的公因數與最大公因數完全正確！`
+          : `太厲害了！你們已成功完成 Classkick ${taskChineseName}（${task.item1.num} 和 ${task.item2.num}）並驗證通過！`;
+
+        const nextBtn = document.getElementById("next-btn");
+        if (taskIndex === taskList.length - 1) {
+          nextBtn.textContent = isPractice ? "🏆 查看隨機挑戰成果" : "🏆 完成任務一與任務二！查看成果";
+        } else {
+          nextBtn.textContent = isPractice ? "前往下一題 ➡️" : "前往任務二 ➡️";
+        }
+        return;
+      }
+
+      // 情況 2：部分或全部未對 -> 絕不透露答案，引導回 Classkick 檢查修改
+      playErrorSound();
+      nextBtnContainer.classList.add("hidden");
+      feedbackBox.classList.add("bg-red-50", "border-red-500", "text-red-950");
+      feedbackIcon.textContent = "🤔";
+
+      const isPractice = currentMode === "practice";
+      const checkWhere = isPractice ? "草稿紙上的算式" : `平板 A（Classkick ${taskIndex === 0 ? "任務一" : "任務二"}）的算式`;
+
+      if (!isAllCorrect && isGcfCorrect) {
+        setActiveField("all", true);
+        feedbackTitle.textContent = "「② 最大公因數」答對了！但「① 所有公因數」還不對喔！";
+        feedbackDetail.textContent = `請檢查${checkWhere}，看看是不是漏寫了某個公因數，或者寫多了不是共同的因數？修改後再驗證吧！`;
+      } else if (isAllCorrect && !isGcfCorrect) {
+        setActiveField("gcf", true);
+        feedbackTitle.textContent = "「① 所有公因數」全對了！但「② 最大公因數」還不對喔！";
+        feedbackDetail.textContent = "請看清楚你們已經找出的「所有公因數」，當中哪一個數字才是最大的呢？修改後再驗證吧！";
+      } else {
+        setActiveField("all", true);
+        feedbackTitle.textContent = "兩個答案還未完全正確喔，再一起檢查一下！";
+        feedbackDetail.textContent = `請重新核對${checkWhere}，確認兩個數各自的所有因數，再圈出共同擁有的因數，修改後重新送出！`;
+      }
+    }
+
+    // 11. 支援實體鍵盤操作（數字、逗號、退格、Tab 切換欄位、Enter 送出）
+    document.addEventListener("keydown", (e) => {
+      if (document.getElementById("screen-quiz").classList.contains("hidden")) return;
+
+      if (isTaskSolved) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          nextQuestion();
+        }
+        return;
+      }
+
+      if (e.key >= "0" && e.key <= "9") {
+        e.preventDefault();
+        pressKey(e.key);
+      } else if (e.key === "," || e.key === "，") {
+        e.preventDefault();
+        pressKey(",");
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        backspaceInput();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        clearActiveField();
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        toggleActiveField();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        submitAnswer();
+      }
+    });
+
+    // 12. 下一題或結算
+    function nextQuestion() {
+      taskIndex++;
+      if (taskIndex < taskList.length) {
+        loadTask();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      document.getElementById("screen-quiz").classList.add("hidden");
+      document.getElementById("screen-result").classList.remove("hidden");
+      playVictorySound();
+
+      document.getElementById("result-team-badge").textContent = currentBadgeText;
+      document.getElementById("stat-solved").textContent = `${taskList.length} / ${taskList.length} 題`;
+      document.getElementById("stat-attempts").textContent = `${totalAttempts} 次`;
+
+      const randomBtn = document.getElementById("result-random-btn");
+
+      if (currentMode === "practice") {
+        document.getElementById("result-title").textContent = "隨機題目挑戰大成功！";
+        document.getElementById("result-encouragement").textContent =
+          "你們完成了 5 道聖誕物資隨機挑戰！越來越熟練找出所有公因數和最大公因數了，要再挑戰新一局嗎？";
+        randomBtn.textContent = "🎲 再玩一局隨機題目（新抽 5 題）";
+      } else {
+        document.getElementById("result-title").textContent = "Classkick 任務一、任務二全部完成！";
+        document.getElementById("result-encouragement").textContent =
+          "太棒了！你們已在平板 A（Classkick）完成本組的任務一與任務二，並通過平板 B 驗證！現在可以點擊下方按鈕開始隨機題目挑戰囉！";
+        randomBtn.textContent = "🎲 任務完成！開始隨機題目挑戰";
+      }
+    }
+
+    function backToHome() {
+      document.getElementById("header-team-badge").classList.add("hidden");
+      document.getElementById("screen-quiz").classList.add("hidden");
+      document.getElementById("screen-result").classList.add("hidden");
+      document.getElementById("screen-start").classList.remove("hidden");
+    }
+
+    window.onload = function () {
+      initSnowflakes();
+    };
+  </script>
+</body>
+</html>
