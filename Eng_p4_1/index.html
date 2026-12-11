@@ -1,634 +1,1300 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>英文句子重組小遊戲 Sentence Scramble</title>
+  <title>Vocabulary: Actions 英語生字互動溫習</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg: #eef7ff;
-      --card: #ffffff;
-      --primary: #3b82f6;
-      --primary-dark: #2563eb;
-      --accent: #f59e0b;
-      --success: #10b981;
-      --error: #ef4444;
-      --text: #1e293b;
-      --muted: #64748b;
-    }
-
-    * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      font-family: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif;
-      background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 100%);
-      color: var(--text);
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      /* 課本風格：淺藍色直條紋背景 */
+      background-color: #d8f0ff;
+      background-image: repeating-linear-gradient(
+        90deg,
+        #dff3ff,
+        #dff3ff 24px,
+        #cbeaff 24px,
+        #cbeaff 48px
+      );
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
     }
 
-    .app {
-      width: 100%;
-      max-width: 780px;
-      background: var(--card);
-      border-radius: 24px;
-      box-shadow: 0 12px 32px rgba(30, 41, 59, 0.12);
-      padding: 28px;
-      text-align: center;
+    /* 3D 翻卡動畫 */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
 
-    h1 {
-      margin: 0 0 8px;
-      font-size: 1.8rem;
-      color: var(--primary-dark);
+    /* 喇叭音波動畫 */
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.6); }
+      70% { transform: scale(1.03); box-shadow: 0 0 0 12px rgba(59, 130, 246, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+    }
+    .speaking-pulse {
+      animation: pulseRing 1s infinite;
     }
 
-    .subtitle {
-      color: var(--muted);
-      margin-bottom: 24px;
-      font-size: 1rem;
+    /* 答對跳動動畫 */
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.05); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.35s ease-out forwards;
     }
 
-    .home-box {
-      background: #f8fafc;
-      border: 2px dashed #cbd5e1;
-      border-radius: 18px;
-      padding: 24px;
-      margin: 16px 0 24px;
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      font-size: 1.15rem;
-      font-weight: 600;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .toggle-row input[type="checkbox"] {
-      width: 22px;
-      height: 22px;
-      accent-color: var(--primary);
-      cursor: pointer;
-    }
-
-    .mode-hint {
-      margin-top: 10px;
-      font-size: 0.95rem;
-      color: var(--muted);
-      background: #fff;
-      padding: 10px 14px;
-      border-radius: 10px;
-      display: inline-block;
-    }
-
-    .btn {
-      border: none;
-      border-radius: 14px;
-      padding: 12px 26px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.1s ease, background 0.2s ease;
-    }
-
-    .btn:active { transform: scale(0.97); }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-secondary { background: #e2e8f0; color: var(--text); }
-    .btn-secondary:hover { background: #cbd5e1; }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-speak {
-      background: #fef3c7;
-      color: #b45309;
-      padding: 8px 14px;
-      font-size: 0.95rem;
-      border-radius: 10px;
-    }
-
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 18px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid #f1f5f9;
-      font-weight: 700;
-    }
-
-    .badge {
-      background: #dbeafe;
-      color: var(--primary-dark);
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 0.95rem;
-    }
-
-    .illustration-card {
-      background: #f0f9ff;
-      border: 3px solid #bae6fd;
-      border-radius: 20px;
-      padding: 16px;
-      margin: 0 auto 20px;
-      max-width: 280px;
-    }
-
-    .illustration-card svg {
-      width: 140px;
-      height: 140px;
-      display: block;
-      margin: 0 auto 8px;
-    }
-
-    .vocab-tag {
-      display: inline-block;
-      background: #fef08a;
-      color: #854d0e;
-      font-weight: 700;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 0.9rem;
-    }
-
-    .zone-label {
-      text-align: left;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .answer-zone {
-      min-height: 68px;
-      background: #f8fafc;
-      border: 2px solid #94a3b8;
-      border-radius: 16px;
-      padding: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 20px;
-    }
-
-    .bank-zone {
-      min-height: 68px;
-      background: #fffbeb;
-      border: 2px dashed #fcd34d;
-      border-radius: 16px;
-      padding: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 20px;
-    }
-
-    .chunk-btn {
+    /* 拍立得相框質感 */
+    .polaroid-frame {
       background: #ffffff;
-      border: 2px solid var(--primary);
-      color: var(--primary-dark);
-      border-radius: 12px;
-      padding: 10px 16px;
-      font-size: 1.1rem;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 3px 0 #bfdbfe;
-      transition: all 0.15s ease;
+      padding: 10px 10px 14px 10px;
+      border-radius: 1rem;
+      box-shadow: 0 8px 20px -4px rgba(14, 116, 144, 0.18), 0 2px 6px -1px rgba(0, 0, 0, 0.06);
+      border: 2px solid #f0f9ff;
     }
-
-    .chunk-btn:hover {
-      background: #eff6ff;
-      transform: translateY(-2px);
-    }
-
-    .answer-zone .chunk-btn {
-      background: var(--primary);
-      color: #fff;
-      box-shadow: 0 3px 0 var(--primary-dark);
-    }
-
-    .feedback {
-      min-height: 32px;
-      font-size: 1.1rem;
-      font-weight: 700;
-      margin-bottom: 16px;
-    }
-
-    .feedback.ok { color: var(--success); }
-    .feedback.err { color: var(--error); }
-
-    .controls {
-      display: flex;
-      gap: 12px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-
-    .hidden { display: none !important; }
   </style>
 </head>
-<body>
-  <div class="app">
-    <div id="home-screen">
-      <h1>🧩 英文句子重組小遊戲</h1>
-      <p class="subtitle">看圖點擊英文詞組，排出正確的句子！</p>
+<body class="text-slate-800 pb-12 selection:bg-yellow-300 selection:text-slate-900">
 
-      <div class="home-box">
-        <label class="toggle-row">
-          <input type="checkbox" id="include-reflexive" />
-          <span>加入反身代名詞片語（by myself / yourself / ourselves）</span>
-        </label>
-        <div class="mode-hint" id="mode-preview">
-          目前例句：I / couldn't / climb the stairs / when I was one.
+  <!-- 頂部導覽與控制列 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b-4 border-sky-300 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 標題區 (呼應課本 Vocabulary Actions 設計) -->
+      <div class="flex items-center gap-2.5">
+        <div class="bg-lime-500 text-white font-extrabold px-3.5 py-1.5 rounded-xl shadow-sm tracking-wide text-base sm:text-lg transform -rotate-1">
+          Vocabulary
+        </div>
+        <div class="bg-white border-2 border-lime-500 text-slate-800 font-extrabold px-3.5 py-1 rounded-full text-base sm:text-lg shadow-sm">
+          Actions 動作生字
+        </div>
+        <span class="hidden md:inline-flex items-center gap-1 bg-yellow-300 text-amber-900 text-xs font-bold px-2.5 py-1 rounded-full shadow-sm">
+          🇬🇧 英式英語發音
+        </span>
+      </div>
+
+      <!-- 右側工具按鈕：語速切換 & 原圖全覽 & 已學會進度 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 語速切換按鈕 -->
+        <button id="speedToggleBtn" onclick="toggleSpeechSpeed()"
+          class="flex items-center gap-1.5 bg-sky-100 hover:bg-sky-200 active:scale-95 text-sky-900 font-bold px-3 py-2 rounded-xl border-2 border-sky-300 transition text-sm cursor-pointer"
+          title="切換英式讀音速度">
+          <span id="speedIcon">🐇</span>
+          <span id="speedLabel">正常語速</span>
+        </button>
+
+        <!-- 課本原圖全覽按鈕 -->
+        <button onclick="openReferenceModal()"
+          class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-900 font-bold px-3 py-2 rounded-xl border-2 border-amber-300 transition text-sm cursor-pointer">
+          <span>📖</span>
+          <span>課本原圖</span>
+        </button>
+
+        <!-- 學習進度徽章 -->
+        <div class="flex items-center gap-1.5 bg-emerald-100 text-emerald-900 font-bold px-3 py-2 rounded-xl border-2 border-emerald-300 text-sm">
+          <span>⭐</span>
+          <span>已掌握：<span id="masteredCount">0</span>/12</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 模式切換分頁列 -->
+    <nav class="max-w-6xl mx-auto px-4 pb-3 pt-1">
+      <div class="grid grid-cols-3 gap-2 sm:gap-3 bg-sky-100/90 p-1.5 rounded-2xl border border-sky-200">
+        <button onclick="switchMode('study')" id="tab-study"
+          class="mode-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl font-extrabold text-sm sm:text-base transition cursor-pointer bg-sky-600 text-white shadow">
+          <span>🗂️</span>
+          <span>字卡溫習</span>
+        </button>
+        <button onclick="switchMode('listenQuiz')" id="tab-listenQuiz"
+          class="mode-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl font-extrabold text-sm sm:text-base transition cursor-pointer text-sky-900 hover:bg-white/70">
+          <span>🎧</span>
+          <span>聽音辨圖</span>
+        </button>
+        <button onclick="switchMode('matchQuiz')" id="tab-matchQuiz"
+          class="mode-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl font-extrabold text-sm sm:text-base transition cursor-pointer text-sky-900 hover:bg-white/70">
+          <span>🎯</span>
+          <span>中英配對</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 圖片載入提示條 (若找不到本地圖片檔時顯示上傳補救介面) -->
+  <div id="missingImageBanner" class="hidden max-w-4xl mx-auto mt-4 px-4">
+    <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 shadow-md">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="font-extrabold text-amber-900 text-base flex items-center gap-1.5">
+            <span>🖼️</span> 載入課本圖片提示
+          </h3>
+          <p class="text-sm text-amber-800 mt-1">
+            網頁正嘗試讀取同資料夾內的 <code class="bg-amber-200/70 px-1 rounded">image_bc2a5e.jpg</code> 與 <code class="bg-amber-200/70 px-1 rounded">image_bc2a67.jpg</code>。如果圖片尚未顯示，你可以直接點選下方按鈕手動選取這兩張圖片：
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <label class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-3 py-2 rounded-xl shadow transition">
+            上傳第 1 張圖 (1-6)
+            <input type="file" accept="image/*" class="hidden" onchange="handleManualImageUpload(event, 'img1')" />
+          </label>
+          <label class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-3 py-2 rounded-xl shadow transition">
+            上傳第 2 張圖 (7-12)
+            <input type="file" accept="image/*" class="hidden" onchange="handleManualImageUpload(event, 'img2')" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主內容容器 -->
+  <main class="max-w-6xl mx-auto px-4 pt-5">
+
+    <!-- ==================== 模式 1：字卡溫習 ==================== -->
+    <section id="section-study" class="space-y-5">
+      <!-- 子檢視切換列 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white/90 p-3.5 rounded-2xl shadow-sm border border-sky-200">
+        <div class="flex items-center gap-2">
+          <button onclick="setStudySubView('grid')" id="subBtn-grid"
+            class="px-4 py-2 rounded-xl font-bold text-sm transition cursor-pointer bg-amber-400 text-slate-900 shadow-sm">
+            📋 全部生字一覽 (12個)
+          </button>
+          <button onclick="setStudySubView('flip')" id="subBtn-flip"
+            class="px-4 py-2 rounded-xl font-bold text-sm transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
+            🔄 單張翻轉字卡
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-600 font-medium">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-200">
+            <input type="checkbox" id="hideChineseToggle" onchange="renderGridCards()" class="w-4 h-4 accent-sky-600 rounded" />
+            <span class="font-bold text-sky-900">遮蓋中文（自我測試）</span>
+          </label>
         </div>
       </div>
 
-      <button class="btn btn-primary" onclick="startGame()">🚀 開始遊戲（共 12 題）</button>
-    </div>
-
-    <div id="game-screen" class="hidden">
-      <div class="top-bar">
-        <button class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.9rem;" onclick="goHome()">🏠 回首頁</button>
-        <span class="badge" id="progress-text">第 1 / 12 題</span>
-        <span class="badge" id="score-text">得分：0</span>
+      <!-- 子檢視 A：全部生字網格列表 -->
+      <div id="study-grid-view" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- 由 JS 動態生成 12 張生字卡 -->
       </div>
 
-      <div class="illustration-card">
-        <div id="svg-box"></div>
-        <div class="vocab-tag" id="vocab-number">圖卡 #1</div>
+      <!-- 子檢視 B：單張翻轉字卡模式 -->
+      <div id="study-flip-view" class="hidden max-w-xl mx-auto space-y-5">
+        <!-- 進度與編號指示 -->
+        <div class="flex items-center justify-between bg-white/90 px-4 py-2.5 rounded-2xl border border-sky-200 shadow-sm">
+          <span class="font-extrabold text-sky-900 text-sm sm:text-base">
+            第 <span id="flipCurrentIndex" class="text-sky-600 text-lg">1</span> / 12 張字卡
+          </span>
+          <button id="flipMasterBtn" onclick="toggleMasteredCurrentFlip()"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer">
+            <span>☆ 標記已學會</span>
+          </button>
+        </div>
+
+        <!-- 3D 翻轉卡片區 -->
+        <div class="perspective-1000 w-full h-[430px] sm:h-[460px] cursor-pointer" onclick="flipCurrentCard()">
+          <div id="flipCardInner" class="relative w-full h-full transform-style-3d">
+            <!-- 正面：只顯示裁切圖片與聽讀音按鈕（不顯示文字答案） -->
+            <div class="absolute inset-0 backface-hidden bg-white rounded-3xl shadow-xl border-4 border-sky-300 p-5 flex flex-col items-center justify-between">
+              <div class="w-full flex items-center justify-between">
+                <span id="flipFrontNumber" class="w-9 h-9 rounded-full bg-yellow-400 text-slate-900 font-black flex items-center justify-center text-lg shadow-sm">1</span>
+                <span class="text-xs font-bold text-slate-400 bg-slate-100 px-3 py-1 rounded-full">點擊卡片翻面看答案 ↻</span>
+              </div>
+
+              <div id="flipFrontImageContainer" class="w-60 h-60 sm:w-64 sm:h-64 rounded-2xl overflow-hidden border-4 border-sky-100 shadow-inner bg-sky-50 flex items-center justify-center">
+                <!-- 裁切圖片 Canvas/Img -->
+              </div>
+
+              <button type="button" onclick="event.stopPropagation(); speakCurrentFlipWord();"
+                class="w-full max-w-xs py-3.5 px-6 rounded-2xl bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-extrabold text-lg shadow-md flex items-center justify-center gap-2.5 transition cursor-pointer">
+                <span class="text-2xl">🔊</span>
+                <span>聽英式讀音</span>
+              </button>
+            </div>
+
+            <!-- 背面：顯示英文生字、音節提示、繁體中文解釋與縮圖 -->
+            <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-b from-amber-50 to-white rounded-3xl shadow-xl border-4 border-amber-400 p-6 flex flex-col items-center justify-between text-center">
+              <div class="w-full flex items-center justify-between">
+                <span id="flipBackNumber" class="w-9 h-9 rounded-full bg-amber-400 text-slate-900 font-black flex items-center justify-center text-lg shadow-sm">1</span>
+                <span class="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">點擊翻回正面 ↺</span>
+              </div>
+
+              <div class="space-y-3 my-auto">
+                <div id="flipBackThumb" class="w-28 h-28 mx-auto rounded-2xl overflow-hidden border-2 border-amber-300 shadow-sm bg-white"></div>
+                <h2 id="flipBackEnglish" class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">comb my hair</h2>
+                <p id="flipBackSyllables" class="text-sm sm:text-base font-bold text-sky-700 bg-sky-100/80 inline-block px-3 py-1 rounded-full">comb · my · hair</p>
+                <div class="pt-1">
+                  <p id="flipBackChinese" class="text-2xl sm:text-3xl font-black text-amber-700">梳頭</p>
+                </div>
+              </div>
+
+              <button type="button" onclick="event.stopPropagation(); speakCurrentFlipWord();"
+                class="w-full max-w-xs py-3.5 px-6 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-lg shadow-md flex items-center justify-center gap-2.5 transition cursor-pointer">
+                <span class="text-2xl">🔊</span>
+                <span>再聽一次</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 上一張 / 下一張控制鈕 -->
+        <div class="flex items-center justify-between gap-4">
+          <button onclick="prevFlipCard()"
+            class="flex-1 py-3.5 px-5 rounded-2xl bg-white hover:bg-sky-50 active:scale-95 text-slate-800 font-extrabold border-2 border-sky-300 shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+            <span>⬅️</span>
+            <span>上一個</span>
+          </button>
+          <button onclick="shuffleFlipCards()"
+            class="py-3.5 px-4 rounded-2xl bg-purple-100 hover:bg-purple-200 active:scale-95 text-purple-900 font-extrabold border-2 border-purple-300 shadow-sm transition cursor-pointer"
+            title="隨機洗牌">
+            <span>🔀 洗牌</span>
+          </button>
+          <button onclick="nextFlipCard()"
+            class="flex-1 py-3.5 px-5 rounded-2xl bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-extrabold shadow-md transition cursor-pointer flex items-center justify-center gap-2">
+            <span>下一個</span>
+            <span>➡️</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 模式 2：聽音辨圖小遊戲 ==================== -->
+    <section id="section-listenQuiz" class="hidden max-w-3xl mx-auto">
+      <div id="listenQuizContainer" class="bg-white/95 rounded-3xl shadow-xl border-4 border-sky-300 p-5 sm:p-7 space-y-6">
+        <!-- 頂部狀態欄 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-sky-100">
+          <div class="flex items-center gap-2">
+            <span class="bg-sky-600 text-white font-extrabold px-3 py-1 rounded-xl text-sm">
+              題目 <span id="lqQuestionNum">1</span> / 12
+            </span>
+            <span id="lqStreakBadge" class="hidden bg-orange-100 text-orange-700 font-extrabold px-3 py-1 rounded-xl text-sm border border-orange-300">
+              🔥 連對 <span id="lqStreakCount">0</span> 題
+            </span>
+          </div>
+          <div class="font-extrabold text-amber-600 text-base sm:text-lg">
+            得分：<span id="lqScore">0</span> 分
+          </div>
+        </div>
+
+        <!-- 題目播放區 -->
+        <div class="text-center space-y-3 py-2">
+          <p class="text-base sm:text-lg font-bold text-slate-600">請留心聽英式讀音，選出正確的動作圖片！</p>
+          <button id="lqPlayBtn" onclick="playListenQuizAudio()"
+            class="mx-auto inline-flex items-center gap-3 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 active:scale-95 text-white font-black text-xl sm:text-2xl px-8 py-4 rounded-2xl shadow-lg transition cursor-pointer">
+            <span class="text-3xl">🔊</span>
+            <span>播放讀音</span>
+          </button>
+          <div id="lqHintText" class="h-6 text-sm font-bold text-sky-700"></div>
+        </div>
+
+        <!-- 四張圖片選項 -->
+        <div id="lqOptionsGrid" class="grid grid-cols-2 gap-4 sm:gap-5">
+          <!-- 由 JS 動態生成 4 個圖片按鈕 -->
+        </div>
+
+        <!-- 回饋與下一題按鈕 -->
+        <div id="lqFeedbackArea" class="hidden rounded-2xl p-4 text-center space-y-3 animate-pop">
+          <p id="lqFeedbackMsg" class="text-lg sm:text-xl font-black"></p>
+          <button onclick="nextListenQuizQuestion()"
+            class="px-8 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-base shadow transition cursor-pointer">
+            下一題 ➡️
+          </button>
+        </div>
       </div>
 
-      <div class="zone-label">👇 你的句子（點擊詞組可放回下方）：</div>
-      <div class="answer-zone" id="answer-zone"></div>
-
-      <div class="zone-label">🔤 請依序點擊詞組：</div>
-      <div class="bank-zone" id="bank-zone"></div>
-
-      <div class="feedback" id="feedback"></div>
-
-      <div class="controls">
-        <button class="btn btn-speak" onclick="speakCurrent()">🔊 朗讀句子</button>
-        <button class="btn btn-secondary" onclick="resetCurrent()">🔄 重新排列</button>
-        <button class="btn btn-primary" id="check-btn" onclick="checkAnswer()">✅ 檢查答案</button>
-        <button class="btn btn-success hidden" id="next-btn" onclick="nextQuestion()">➡️ 下一題</button>
+      <!-- 結算畫面 -->
+      <div id="listenQuizSummary" class="hidden bg-white rounded-3xl shadow-xl border-4 border-yellow-400 p-8 text-center space-y-5 animate-pop">
+        <div class="text-6xl">🏆</div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900">聽音辨圖挑戰完成！</h2>
+        <p id="lqSummaryText" class="text-lg font-bold text-slate-600"></p>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button onclick="startListenQuiz()"
+            class="px-6 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-base shadow-md transition cursor-pointer">
+            🔄 再玩一次
+          </button>
+          <button onclick="switchMode('matchQuiz')"
+            class="px-6 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-base shadow-md transition cursor-pointer">
+            🎯 挑戰中英配對
+          </button>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <div id="end-screen" class="hidden">
-      <h1>🎉 挑戰完成！</h1>
-      <p class="subtitle" id="final-score-text" style="font-size: 1.3rem; font-weight: 700; color: var(--text);"></p>
-      <div class="controls">
-        <button class="btn btn-primary" onclick="startGame()">🔁 再玩一次</button>
-        <button class="btn btn-secondary" onclick="goHome()">🏠 更改模式設定</button>
+    <!-- ==================== 模式 3：中英配對挑戰 ==================== -->
+    <section id="section-matchQuiz" class="hidden max-w-3xl mx-auto">
+      <div id="matchQuizContainer" class="bg-white/95 rounded-3xl shadow-xl border-4 border-amber-300 p-5 sm:p-7 space-y-6">
+        <!-- 頂部狀態欄 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-amber-100">
+          <div class="flex items-center gap-2">
+            <span class="bg-amber-500 text-white font-extrabold px-3 py-1 rounded-xl text-sm">
+              題目 <span id="mqQuestionNum">1</span> / 12
+            </span>
+            <span id="mqStreakBadge" class="hidden bg-orange-100 text-orange-700 font-extrabold px-3 py-1 rounded-xl text-sm border border-orange-300">
+              🔥 連對 <span id="mqStreakCount">0</span> 題
+            </span>
+          </div>
+          <div class="font-extrabold text-amber-600 text-base sm:text-lg">
+            得分：<span id="mqScore">0</span> 分
+          </div>
+        </div>
+
+        <!-- 題目展示區：圖片 + 繁體中文提示 -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-5 bg-amber-50/80 p-4 rounded-2xl border-2 border-amber-200">
+          <div id="mqImageBox" class="w-40 h-40 sm:w-44 sm:h-44 rounded-2xl overflow-hidden border-4 border-white shadow-md bg-white shrink-0"></div>
+          <div class="text-center sm:text-left space-y-2">
+            <span class="inline-block bg-amber-200 text-amber-900 text-xs font-extrabold px-3 py-1 rounded-full">看圖與中文選英文</span>
+            <h3 id="mqChinesePrompt" class="text-3xl sm:text-4xl font-black text-slate-900">梳頭</h3>
+            <p class="text-sm font-medium text-slate-500">選出對應的英語動詞片語：</p>
+          </div>
+        </div>
+
+        <!-- 四個英文文字選項 -->
+        <div id="mqOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- 由 JS 動態生成 4 個英文選項按鈕 -->
+        </div>
+
+        <!-- 回饋與下一題按鈕 -->
+        <div id="mqFeedbackArea" class="hidden rounded-2xl p-4 text-center space-y-3 animate-pop">
+          <div class="flex items-center justify-center gap-3">
+            <p id="mqFeedbackMsg" class="text-lg sm:text-xl font-black"></p>
+            <button id="mqReplayAnswerBtn" type="button"
+              class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-sm cursor-pointer">
+              🔊 聽讀音
+            </button>
+          </div>
+          <button onclick="nextMatchQuizQuestion()"
+            class="px-8 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-base shadow transition cursor-pointer">
+            下一題 ➡️
+          </button>
+        </div>
+      </div>
+
+      <!-- 結算畫面 -->
+      <div id="matchQuizSummary" class="hidden bg-white rounded-3xl shadow-xl border-4 border-yellow-400 p-8 text-center space-y-5 animate-pop">
+        <div class="text-6xl">🌟</div>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900">中英配對挑戰完成！</h2>
+        <p id="mqSummaryText" class="text-lg font-bold text-slate-600"></p>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button onclick="startMatchQuiz()"
+            class="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-base shadow-md transition cursor-pointer">
+            🔄 再玩一次
+          </button>
+          <button onclick="switchMode('study')"
+            class="px-6 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-base shadow-md transition cursor-pointer">
+            🗂️ 返回字卡溫習
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 課本原圖全覽彈窗 (Reference Sheet Modal) ==================== -->
+  <div id="referenceModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeReferenceModal()">
+    <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border-4 border-sky-300 space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-xl font-black text-slate-900 flex items-center gap-2">
+          <span>📖</span> 課本原圖全覽 (Vocabulary: Actions)
+        </h3>
+        <button onclick="closeReferenceModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-700 cursor-pointer">✕</button>
+      </div>
+      <p class="text-sm text-slate-600 font-medium">點擊下方生字標籤可直接聆聽英式英語發音：</p>
+      <!-- 快速發音按鈕列 -->
+      <div id="refQuickButtons" class="flex flex-wrap gap-2"></div>
+      <!-- 兩張完整原圖 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+        <div class="rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50 p-2">
+          <p class="text-xs font-extrabold text-sky-800 mb-1.5 px-1">第 1 頁：Actions (1 - 6)</p>
+          <img id="refFullImg1" src="image_bc2a5e.jpg" alt="Textbook Page 1" class="w-full h-auto rounded-xl" />
+        </div>
+        <div class="rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50 p-2">
+          <p class="text-xs font-extrabold text-sky-800 mb-1.5 px-1">第 2 頁：Actions (7 - 12)</p>
+          <img id="refFullImg2" src="image_bc2a67.jpg" alt="Textbook Page 2" class="w-full h-auto rounded-xl" />
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    const VOCAB_ITEMS = [
+    /**
+     * 12 個課本生字資料與精準裁切座標 (排除底部英文標籤文字，僅保留插圖框)
+     * 針對第 8 (use a fork) 與第 9 (use a spoon) 共用同一張雙人餐具圖的情況，
+     * 透過細微偏移與獨立標記框讓學生能清楚分辨。
+     */
+    const VOCAB_DATA = [
       {
         id: 1,
-        basePhrase: "comb {poss} hair",
-        svg: `<svg viewBox="0 0 120 120">
-          <circle cx="60" cy="62" r="34" fill="#fde68a"/>
-          <path d="M28 54 Q60 16 92 54" fill="#92400e"/>
-          <circle cx="48" cy="60" r="3.5" fill="#1e293b"/>
-          <circle cx="72" cy="60" r="3.5" fill="#1e293b"/>
-          <path d="M52 74 Q60 82 68 74" stroke="#ef4444" stroke-width="3" fill="none" stroke-linecap="round"/>
-          <rect x="74" y="24" width="28" height="10" rx="3" fill="#ef4444" transform="rotate(25 74 24)"/>
-          <path d="M74 34 L70 42 M80 36 L76 44 M86 39 L82 47 M92 41 L88 49" stroke="#ef4444" stroke-width="2.5"/>
-        </svg>`
+        english: "comb my hair",
+        syllables: "comb · my · hair",
+        chinese: "梳頭",
+        imgKey: "img1",
+        crop: { x: 0.06, y: 0.19, w: 0.29, h: 0.28 },
+        emoji: "🪮"
       },
       {
         id: 2,
-        basePhrase: "get dressed",
-        svg: `<svg viewBox="0 0 120 120">
-          <path d="M35 42 L20 58 L32 68 L40 58 L40 96 L80 96 L80 58 L88 68 L100 58 L85 42 L70 42 Q60 52 50 42 Z" fill="#f472b6"/>
-          <circle cx="60" cy="26" r="15" fill="#fde68a"/>
-          <circle cx="55" cy="24" r="2.5" fill="#1e293b"/>
-          <circle cx="65" cy="24" r="2.5" fill="#1e293b"/>
-          <path d="M56 31 Q60 35 64 31" stroke="#1e293b" stroke-width="2" fill="none"/>
-        </svg>`
+        english: "get dressed",
+        syllables: "get · dressed",
+        chinese: "穿衣服",
+        imgKey: "img1",
+        crop: { x: 0.41, y: 0.17, w: 0.22, h: 0.28 },
+        emoji: "👕"
       },
       {
         id: 3,
-        basePhrase: "do up {poss} buttons",
-        svg: `<svg viewBox="0 0 120 120">
-          <rect x="34" y="24" width="52" height="72" rx="12" fill="#f9a8d4"/>
-          <line x1="60" y1="24" x2="60" y2="96" stroke="#db2777" stroke-width="2.5"/>
-          <circle cx="60" cy="42" r="5" fill="#fff" stroke="#db2777" stroke-width="2"/>
-          <circle cx="60" cy="60" r="5" fill="#fff" stroke="#db2777" stroke-width="2"/>
-          <circle cx="60" cy="78" r="5" fill="#fff" stroke="#db2777" stroke-width="2"/>
-        </svg>`
+        english: "do up my buttons",
+        syllables: "do · up · my · but-tons",
+        chinese: "扣鈕扣",
+        imgKey: "img1",
+        crop: { x: 0.67, y: 0.17, w: 0.24, h: 0.29 },
+        emoji: "🧥"
       },
       {
         id: 4,
-        basePhrase: "tie {poss} shoelaces",
-        svg: `<svg viewBox="0 0 120 120">
-          <path d="M26 78 Q26 54 54 54 L76 66 Q96 68 96 84 L26 84 Z" fill="#ef4444"/>
-          <rect x="24" y="84" width="74" height="8" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
-          <path d="M56 54 C44 38, 38 56, 56 56 C74 56, 68 38, 56 54" stroke="#facc15" stroke-width="3.5" fill="none"/>
-        </svg>`
+        english: "tie my shoelaces",
+        syllables: "tie · my · shoe-la-ces",
+        chinese: "綁鞋帶",
+        imgKey: "img1",
+        crop: { x: 0.03, y: 0.55, w: 0.29, h: 0.29 },
+        emoji: "👟"
       },
       {
         id: 5,
-        basePhrase: "pack {poss} school bag",
-        svg: `<svg viewBox="0 0 120 120">
-          <rect x="32" y="38" width="56" height="60" rx="14" fill="#3b82f6"/>
-          <path d="M46 38 Q60 22 74 38" stroke="#1d4ed8" stroke-width="5" fill="none"/>
-          <rect x="42" y="64" width="36" height="24" rx="6" fill="#93c5fd"/>
-          <rect x="44" y="22" width="14" height="20" rx="2" fill="#facc15"/>
-          <rect x="62" y="24" width="14" height="18" rx="2" fill="#f87171"/>
-        </svg>`
+        english: "pack my school bag",
+        syllables: "pack · my · school · bag",
+        chinese: "收拾書包",
+        imgKey: "img1",
+        crop: { x: 0.35, y: 0.60, w: 0.29, h: 0.28 },
+        emoji: "🎒"
       },
       {
         id: 6,
-        basePhrase: "carry {poss} school bag",
-        svg: `<svg viewBox="0 0 120 120">
-          <circle cx="52" cy="28" r="14" fill="#fde68a"/>
-          <rect x="40" y="44" width="24" height="40" rx="8" fill="#34d399"/>
-          <rect x="64" y="42" width="24" height="36" rx="8" fill="#3b82f6"/>
-          <path d="M56 46 Q68 46 68 58" stroke="#1d4ed8" stroke-width="4" fill="none"/>
-          <line x1="46" y1="84" x2="42" y2="104" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
-          <line x1="58" y1="84" x2="64" y2="104" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
-        </svg>`
+        english: "carry my school bag",
+        syllables: "car-ry · my · school · bag",
+        chinese: "背書包",
+        imgKey: "img1",
+        crop: { x: 0.67, y: 0.56, w: 0.26, h: 0.29 },
+        emoji: "🚶‍♂️"
       },
       {
         id: 7,
-        basePhrase: "climb the stairs",
-        svg: `<svg viewBox="0 0 120 120">
-          <polygon points="20,96 20,80 42,80 42,64 64,64 64,48 86,48 86,32 104,32 104,96" fill="#94a3b8"/>
-          <circle cx="52" cy="34" r="10" fill="#fde68a"/>
-          <line x1="52" y1="44" x2="52" y2="62" stroke="#f97316" stroke-width="5" stroke-linecap="round"/>
-          <line x1="52" y1="62" x2="40" y2="78" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
-          <line x1="52" y1="62" x2="64" y2="54" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
-        </svg>`
+        english: "climb the stairs",
+        syllables: "climb · the · stairs",
+        chinese: "上樓梯",
+        imgKey: "img2",
+        crop: { x: 0.15, y: 0.01, w: 0.47, h: 0.22 },
+        emoji: "🪜"
       },
       {
         id: 8,
-        basePhrase: "use a fork",
-        svg: `<svg viewBox="0 0 120 120">
-          <ellipse cx="60" cy="86" rx="40" ry="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
-          <rect x="57" y="44" width="6" height="42" rx="3" fill="#64748b"/>
-          <path d="M50 22 L50 42 Q60 48 70 42 L70 22" stroke="#64748b" stroke-width="4" fill="none" stroke-linecap="round"/>
-          <line x1="57" y1="22" x2="57" y2="42" stroke="#64748b" stroke-width="3.5" stroke-linecap="round"/>
-          <line x1="63" y1="22" x2="63" y2="42" stroke="#64748b" stroke-width="3.5" stroke-linecap="round"/>
-        </svg>`
+        english: "use a fork",
+        syllables: "use · a · fork",
+        chinese: "用叉子",
+        imgKey: "img2",
+        // 聚焦於左側拿叉子的部分
+        crop: { x: 0.03, y: 0.30, w: 0.33, h: 0.27 },
+        badgeHint: "🍴 叉子 (左)",
+        emoji: "🍴"
       },
       {
         id: 9,
-        basePhrase: "use a spoon",
-        svg: `<svg viewBox="0 0 120 120">
-          <path d="M26 74 Q60 104 94 74 Z" fill="#38bdf8"/>
-          <ellipse cx="60" cy="36" rx="14" ry="20" fill="#94a3b8"/>
-          <rect x="56" y="54" width="8" height="34" rx="4" fill="#64748b"/>
-        </svg>`
+        english: "use a spoon",
+        syllables: "use · a · spoon",
+        chinese: "用湯匙",
+        imgKey: "img2",
+        // 聚焦於右側拿湯匙的部分
+        crop: { x: 0.15, y: 0.30, w: 0.34, h: 0.27 },
+        badgeHint: "🥄 湯匙 (右)",
+        emoji: "🥄"
       },
       {
         id: 10,
-        basePhrase: "use chopsticks",
-        svg: `<svg viewBox="0 0 120 120">
-          <path d="M28 74 Q60 102 92 74 Z" fill="#f87171"/>
-          <line x1="36" y1="22" x2="84" y2="78" stroke="#b45309" stroke-width="4.5" stroke-linecap="round"/>
-          <line x1="54" y1="18" x2="88" y2="76" stroke="#d97706" stroke-width="4.5" stroke-linecap="round"/>
-        </svg>`
+        english: "use chopsticks",
+        syllables: "use · chop-sticks",
+        chinese: "用筷子",
+        imgKey: "img2",
+        crop: { x: 0.52, y: 0.31, w: 0.46, h: 0.27 },
+        emoji: "🥢"
       },
       {
         id: 11,
-        basePhrase: "cut food with a knife",
-        svg: `<svg viewBox="0 0 120 120">
-          <ellipse cx="60" cy="84" rx="42" ry="14" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
-          <ellipse cx="52" cy="80" rx="18" ry="8" fill="#b45309"/>
-          <path d="M68 30 L74 30 L74 62 L64 62 Q64 42 68 30 Z" fill="#94a3b8"/>
-          <rect x="67" y="62" width="7" height="22" rx="3" fill="#1e293b"/>
-        </svg>`
+        english: "cut food with a knife",
+        syllables: "cut · food · with · a · knife",
+        chinese: "用刀切食物",
+        imgKey: "img2",
+        crop: { x: 0.10, y: 0.64, w: 0.33, h: 0.27 },
+        emoji: "🔪"
       },
       {
         id: 12,
-        basePhrase: "pour drinks",
-        svg: `<svg viewBox="0 0 120 120">
-          <path d="M24 34 L50 24 L58 46 L32 56 Z" fill="#60a5fa"/>
-          <path d="M56 44 Q72 54 72 78" stroke="#f97316" stroke-width="4" fill="none" stroke-linecap="round"/>
-          <polygon points="62,74 82,74 79,98 65,98" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
-          <polygon points="64,84 80,84 79,98 65,98" fill="#fb923c"/>
-        </svg>`
+        english: "pour drinks",
+        syllables: "pour · drinks",
+        chinese: "倒飲料",
+        imgKey: "img2",
+        crop: { x: 0.55, y: 0.65, w: 0.25, h: 0.27 },
+        emoji: "🧃"
       }
     ];
 
-    const SUBJECT_PROFILES = [
-      {
-        subject: "I",
-        possessive: "my",
-        reflexives: ["by myself"],
-        whenClause: "when I was one."
+    // 全域狀態管理
+    const state = {
+      images: { img1: null, img2: null },
+      croppedDataUrls: {}, // 儲存每個生字裁切後的 DataURL
+      masteredIds: new Set(JSON.parse(localStorage.getItem('actions_mastered_ids') || '[]')),
+      speechRate: 0.95, // 預設正常語速 (0.95x)，慢速為 0.65x
+      ukVoice: null,
+      currentMode: 'study',
+      studySubView: 'grid',
+      flipDeck: [...VOCAB_DATA],
+      flipIndex: 0,
+      isFlipped: false,
+      // 聽音辨圖測驗狀態
+      lq: {
+        questions: [],
+        index: 0,
+        score: 0,
+        streak: 0,
+        answered: false,
+        currentItem: null
       },
-      {
-        subject: "You",
-        possessive: "your",
-        reflexives: ["by yourself", "by yourselves"],
-        whenClause: "when you were one."
-      },
-      {
-        subject: "We",
-        possessive: "our",
-        reflexives: ["by ourselves"],
-        whenClause: "when we were one."
+      // 中英配對測驗狀態
+      mq: {
+        questions: [],
+        index: 0,
+        score: 0,
+        streak: 0,
+        answered: false,
+        currentItem: null
       }
-    ];
+    };
 
-    let questions = [];
-    let currentIndex = 0;
-    let score = 0;
-    let selectedChunks = [];
-    let bankChunks = [];
-    let currentTargetChunks = [];
-    let answeredCurrent = false;
-
-    const reflexiveCheckbox = document.getElementById("include-reflexive");
-    const modePreview = document.getElementById("mode-preview");
-
-    reflexiveCheckbox.addEventListener("change", () => {
-      if (reflexiveCheckbox.checked) {
-        modePreview.textContent = "目前例句：I / couldn't / climb the stairs / by myself / when I was one.";
-      } else {
-        modePreview.textContent = "目前例句：I / couldn't / climb the stairs / when I was one.";
-      }
+    /**
+     * 初始化：載入圖片、初始化英式語音引擎、渲染介面
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      initBritishVoice();
+      updateMasteredCounter();
+      loadTextbookImages();
+      renderReferenceQuickButtons();
     });
 
-    function shuffle(array) {
-      const arr = [...array];
+    /**
+     * 優先選取英式英語 (en-GB) 語音
+     */
+    function initBritishVoice() {
+      const pickVoice = () => {
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices.length) return;
+        // 優先找 en-GB 女聲或清晰語音（例如 Google UK English Female / Daniel / Serena / Martha）
+        const gbVoices = voices.filter(v =>
+          v.lang.toLowerCase().includes('en-gb') ||
+          v.lang.toLowerCase().includes('en_gb') ||
+          v.name.includes('UK English') ||
+          v.name.includes('British')
+        );
+        if (gbVoices.length > 0) {
+          const preferred = gbVoices.find(v =>
+            v.name.includes('Female') || v.name.includes('Serena') || v.name.includes('Martha') || v.name.includes('Kate')
+          );
+          state.ukVoice = preferred || gbVoices[0];
+        } else {
+          // 備援：任何英語語音
+          state.ukVoice = voices.find(v => v.lang.startsWith('en')) || voices[0];
+        }
+      };
+
+      pickVoice();
+      if (window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = pickVoice;
+      }
+    }
+
+    /**
+     * 朗讀英文生字（強制使用 en-GB 設定與當前語速）
+     */
+    function speakWord(text, btnElement = null) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-GB';
+      if (state.ukVoice) {
+        utterance.voice = state.ukVoice;
+      }
+      utterance.rate = state.speechRate;
+      utterance.pitch = 1.05;
+
+      if (btnElement) {
+        btnElement.classList.add('speaking-pulse');
+        utterance.onend = () => btnElement.classList.remove('speaking-pulse');
+        utterance.onerror = () => btnElement.classList.remove('speaking-pulse');
+      }
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    /**
+     * 切換正常語速 (0.95x) 與慢速學習語速 (0.65x)
+     */
+    function toggleSpeechSpeed() {
+      const iconEl = document.getElementById('speedIcon');
+      const labelEl = document.getElementById('speedLabel');
+      if (state.speechRate > 0.8) {
+        state.speechRate = 0.65;
+        iconEl.textContent = '🐢';
+        labelEl.textContent = '慢速跟讀';
+        speakWord('Slow speed');
+      } else {
+        state.speechRate = 0.95;
+        iconEl.textContent = '🐇';
+        labelEl.textContent = '正常語速';
+        speakWord('Normal speed');
+      }
+    }
+
+    /**
+     * 使用 Web Audio API 合成答對 / 答錯音效（無需外部音效檔）
+     */
+    function playSoundEffect(type) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        if (type === 'correct') {
+          // 輕快上揚雙音階 (C5 -> E5 -> G5)
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.08);
+            gain.gain.setValueAtTime(0.18, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.08);
+            osc.stop(now + i * 0.08 + 0.26);
+          });
+        } else {
+          // 溫和提示音 (E4 -> C4)
+          [329.63, 261.63].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.12);
+            gain.gain.setValueAtTime(0.15, now + i * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.12);
+            osc.stop(now + i * 0.12 + 0.26);
+          });
+        }
+      } catch (e) {
+        // 忽略不支援 Web Audio 的環境錯誤
+      }
+    }
+
+    /**
+     * 載入兩張課本圖片並利用 Canvas 精準裁切出 12 張無文字標籤的插圖
+     */
+    function loadTextbookImages() {
+      let failedCount = 0;
+
+      const loadSingle = (key, src) => {
+        const img = new Image();
+        img.onload = () => {
+          state.images[key] = img;
+          generateCroppedImagesForKey(key);
+          renderAllViews();
+        };
+        img.onerror = () => {
+          failedCount++;
+          document.getElementById('missingImageBanner').classList.remove('hidden');
+          // 即使圖片未載入，仍渲染帶有精緻 Emoji 插畫備援的卡片，確保功能 100% 可玩
+          renderAllViews();
+        };
+        img.src = src;
+      };
+
+      loadSingle('img1', 'image_bc2a5e.jpg');
+      loadSingle('img2', 'image_bc2a67.jpg');
+    }
+
+    /**
+     * 支援老師手動上傳圖片（若在不同資料夾開啟 HTML 時方便使用）
+     */
+    function handleManualImageUpload(event, key) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        const img = new Image();
+        img.onload = () => {
+          state.images[key] = img;
+          if (key === 'img1') document.getElementById('refFullImg1').src = dataUrl;
+          if (key === 'img2') document.getElementById('refFullImg2').src = dataUrl;
+          generateCroppedImagesForKey(key);
+          renderAllViews();
+          if (state.images.img1 && state.images.img2) {
+            document.getElementById('missingImageBanner').classList.add('hidden');
+          }
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /**
+     * 利用 HTML5 Canvas 根據座標裁切圖片，並輸出乾淨無文字的插圖 DataURL
+     */
+    function generateCroppedImagesForKey(imgKey) {
+      const sourceImg = state.images[imgKey];
+      if (!sourceImg) return;
+
+      const natW = sourceImg.naturalWidth;
+      const natH = sourceImg.naturalHeight;
+
+      VOCAB_DATA.filter(item => item.imgKey === imgKey).forEach(item => {
+        const sx = Math.round(item.crop.x * natW);
+        const sy = Math.round(item.crop.y * natH);
+        const sw = Math.round(item.crop.w * natW);
+        const sh = Math.round(item.crop.h * natH);
+
+        const canvas = document.createElement('canvas');
+        // 統一輸出為正方形或適中比例畫布，並保持原圖長寬比置中，避免變形
+        const size = 400;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        // 柔和白色背景
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+
+        // 計算等比例縮放置中
+        const scale = Math.min(size / sw, size / sh);
+        const drawW = sw * scale;
+        const drawH = sh * scale;
+        const dx = (size - drawW) / 2;
+        const dy = (size - drawH) / 2;
+
+        ctx.drawImage(sourceImg, sx, sy, sw, sh, dx, dy, drawW, drawH);
+
+        // 針對第 8 (叉子) 與第 9 (湯匙)，在圖片角落加上微妙的視覺小圓標幫助區分
+        if (item.id === 8 || item.id === 9) {
+          ctx.fillStyle = item.id === 8 ? 'rgba(234, 88, 12, 0.92)' : 'rgba(2, 132, 199, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(14, size - 54, 130, 40, 20);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(item.id === 8 ? '🍴 叉子' : '🥄 湯匙', 79, size - 34);
+        }
+
+        state.croppedDataUrls[item.id] = canvas.toDataURL('image/jpeg', 0.92);
+      });
+    }
+
+    /**
+     * 產生生字插圖 HTML 元素（優先顯示裁切圖，若圖片尚未載入則顯示大 Emoji 卡片）
+     */
+    function getVocabImageHTML(item, extraClasses = 'w-full h-full object-contain') {
+      const croppedUrl = state.croppedDataUrls[item.id];
+      if (croppedUrl) {
+        return `<img src="${croppedUrl}" alt="${item.english}" class="${extraClasses}" />`;
+      }
+      return `
+        <div class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-sky-50 to-amber-50 select-none">
+          <span class="text-6xl sm:text-7xl drop-shadow-sm">${item.emoji}</span>
+        </div>
+      `;
+    }
+
+    /**
+     * 重新渲染所有畫面
+     */
+    function renderAllViews() {
+      renderGridCards();
+      renderFlipCard();
+    }
+
+    /**
+     * 切換主模式（字卡溫習 / 聽音辨圖 / 中英配對）
+     */
+    function switchMode(mode) {
+      state.currentMode = mode;
+      ['study', 'listenQuiz', 'matchQuiz'].forEach(m => {
+        const tab = document.getElementById(`tab-${m}`);
+        const sec = document.getElementById(`section-${m}`);
+        if (m === mode) {
+          tab.className = 'mode-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl font-extrabold text-sm sm:text-base transition cursor-pointer bg-sky-600 text-white shadow';
+          sec.classList.remove('hidden');
+        } else {
+          tab.className = 'mode-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl font-extrabold text-sm sm:text-base transition cursor-pointer text-sky-900 hover:bg-white/70';
+          sec.classList.add('hidden');
+        }
+      });
+
+      if (mode === 'listenQuiz') {
+        startListenQuiz();
+      } else if (mode === 'matchQuiz') {
+        startMatchQuiz();
+      }
+    }
+
+    /**
+     * 切換字卡溫習的子模式（Grid 列表 / 單張翻轉）
+     */
+    function setStudySubView(subView) {
+      state.studySubView = subView;
+      const gridBtn = document.getElementById('subBtn-grid');
+      const flipBtn = document.getElementById('subBtn-flip');
+      const gridView = document.getElementById('study-grid-view');
+      const flipView = document.getElementById('study-flip-view');
+
+      if (subView === 'grid') {
+        gridBtn.className = 'px-4 py-2 rounded-xl font-bold text-sm transition cursor-pointer bg-amber-400 text-slate-900 shadow-sm';
+        flipBtn.className = 'px-4 py-2 rounded-xl font-bold text-sm transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200';
+        gridView.classList.remove('hidden');
+        flipView.classList.add('hidden');
+        renderGridCards();
+      } else {
+        flipBtn.className = 'px-4 py-2 rounded-xl font-bold text-sm transition cursor-pointer bg-amber-400 text-slate-900 shadow-sm';
+        gridBtn.className = 'px-4 py-2 rounded-xl font-bold text-sm transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200';
+        gridView.classList.add('hidden');
+        flipView.classList.remove('hidden');
+        state.isFlipped = false;
+        renderFlipCard();
+      }
+    }
+
+    /**
+     * 渲染全部 12 張生字卡片（Grid View）
+     */
+    function renderGridCards() {
+      const container = document.getElementById('study-grid-view');
+      const hideChinese = document.getElementById('hideChineseToggle').checked;
+
+      container.innerHTML = VOCAB_DATA.map(item => {
+        const isMastered = state.masteredIds.has(item.id);
+        return `
+          <div class="polaroid-frame flex flex-col justify-between transition hover:-translate-y-1 duration-200 ${isMastered ? 'ring-4 ring-emerald-400/70' : ''}">
+            <div>
+              <!-- 頂部編號與已學會勾選鈕 -->
+              <div class="flex items-center justify-between mb-2">
+                <span class="w-8 h-8 rounded-full bg-yellow-400 text-slate-900 font-black flex items-center justify-center text-sm shadow-sm">
+                  ${item.id}
+                </span>
+                <button onclick="toggleMastered(${item.id})"
+                  class="px-2.5 py-1 rounded-full text-xs font-extrabold transition cursor-pointer ${
+                    isMastered
+                      ? 'bg-emerald-500 text-white shadow-sm'
+                      : 'bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-emerald-800'
+                  }">
+                  ${isMastered ? '✅ 已學會' : '☆ 標記學會'}
+                </button>
+              </div>
+
+              <!-- 裁切課本插圖 -->
+              <div onclick="speakWord('${item.english}', this)"
+                class="w-full aspect-square rounded-xl overflow-hidden bg-sky-50 border-2 border-sky-100 cursor-pointer group relative">
+                ${getVocabImageHTML(item, 'w-full h-full object-contain group-hover:scale-105 transition duration-300')}
+                <div class="absolute bottom-2 right-2 bg-sky-600/90 text-white w-9 h-9 rounded-full flex items-center justify-center shadow-md group-hover:scale-110 transition">
+                  🔊
+                </div>
+              </div>
+            </div>
+
+            <!-- 生字英文與繁體中文解釋 -->
+            <div class="pt-3 text-center space-y-1.5">
+              <button onclick="speakWord('${item.english}', this)"
+                class="w-full py-1.5 px-2 rounded-xl hover:bg-sky-50 transition cursor-pointer group">
+                <h3 class="text-xl font-black text-slate-900 group-hover:text-sky-700 transition">
+                  ${item.english}
+                </h3>
+                <p class="text-xs font-bold text-slate-400">${item.syllables}</p>
+              </button>
+
+              <div class="pt-1 border-t border-slate-100">
+                ${
+                  hideChinese
+                    ? `<button onclick="this.outerHTML='<p class=\\'text-lg font-black text-amber-700\\'>${item.chinese}</p>'"
+                        class="text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1 rounded-lg cursor-pointer">
+                        👁️ 點擊顯示中文
+                      </button>`
+                    : `<p class="text-lg font-black text-amber-700">${item.chinese}</p>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * 切換已學會狀態
+     */
+    function toggleMastered(id) {
+      if (state.masteredIds.has(id)) {
+        state.masteredIds.delete(id);
+      } else {
+        state.masteredIds.add(id);
+      }
+      localStorage.setItem('actions_mastered_ids', JSON.stringify([...state.masteredIds]));
+      updateMasteredCounter();
+      renderGridCards();
+      renderFlipCard();
+    }
+
+    function updateMasteredCounter() {
+      document.getElementById('masteredCount').textContent = state.masteredIds.size;
+    }
+
+    /**
+     * 單張翻轉字卡邏輯
+     */
+    function renderFlipCard() {
+      const item = state.flipDeck[state.flipIndex];
+      if (!item) return;
+
+      const cardInner = document.getElementById('flipCardInner');
+      if (state.isFlipped) {
+        cardInner.classList.add('rotate-y-180');
+      } else {
+        cardInner.classList.remove('rotate-y-180');
+      }
+
+      document.getElementById('flipCurrentIndex').textContent = state.flipIndex + 1;
+      document.getElementById('flipFrontNumber').textContent = item.id;
+      document.getElementById('flipBackNumber').textContent = item.id;
+
+      document.getElementById('flipFrontImageContainer').innerHTML = getVocabImageHTML(item);
+      document.getElementById('flipBackThumb').innerHTML = getVocabImageHTML(item);
+      document.getElementById('flipBackEnglish').textContent = item.english;
+      document.getElementById('flipBackSyllables').textContent = item.syllables;
+      document.getElementById('flipBackChinese').textContent = item.chinese;
+
+      const isMastered = state.masteredIds.has(item.id);
+      const masterBtn = document.getElementById('flipMasterBtn');
+      if (isMastered) {
+        masterBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm border-2 border-emerald-500 bg-emerald-500 text-white transition cursor-pointer';
+        masterBtn.innerHTML = '<span>✅ 已學會</span>';
+      } else {
+        masterBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm border-2 border-slate-300 bg-white hover:bg-emerald-50 text-slate-700 transition cursor-pointer';
+        masterBtn.innerHTML = '<span>☆ 標記已學會</span>';
+      }
+    }
+
+    function flipCurrentCard() {
+      state.isFlipped = !state.isFlipped;
+      renderFlipCard();
+      if (state.isFlipped) {
+        speakCurrentFlipWord();
+      }
+    }
+
+    function speakCurrentFlipWord() {
+      const item = state.flipDeck[state.flipIndex];
+      if (item) speakWord(item.english);
+    }
+
+    function toggleMasteredCurrentFlip() {
+      const item = state.flipDeck[state.flipIndex];
+      if (item) toggleMastered(item.id);
+    }
+
+    function nextFlipCard() {
+      state.isFlipped = false;
+      state.flipIndex = (state.flipIndex + 1) % state.flipDeck.length;
+      renderFlipCard();
+    }
+
+    function prevFlipCard() {
+      state.isFlipped = false;
+      state.flipIndex = (state.flipIndex - 1 + state.flipDeck.length) % state.flipDeck.length;
+      renderFlipCard();
+    }
+
+    function shuffleFlipCards() {
+      state.isFlipped = false;
+      state.flipDeck = shuffleArray([...VOCAB_DATA]);
+      state.flipIndex = 0;
+      renderFlipCard();
+    }
+
+    /**
+     * ==================== 模式 2：聽音辨圖小遊戲 ====================
+     */
+    function startListenQuiz() {
+      document.getElementById('listenQuizContainer').classList.remove('hidden');
+      document.getElementById('listenQuizSummary').classList.add('hidden');
+      state.lq.questions = shuffleArray([...VOCAB_DATA]);
+      state.lq.index = 0;
+      state.lq.score = 0;
+      state.lq.streak = 0;
+      loadListenQuizQuestion();
+    }
+
+    function loadListenQuizQuestion() {
+      const q = state.lq;
+      if (q.index >= q.questions.length) {
+        showListenQuizSummary();
+        return;
+      }
+
+      q.answered = false;
+      q.currentItem = q.questions[q.index];
+
+      document.getElementById('lqQuestionNum').textContent = q.index + 1;
+      document.getElementById('lqScore').textContent = q.score;
+      document.getElementById('lqHintText').textContent = '';
+      document.getElementById('lqFeedbackArea').classList.add('hidden');
+
+      const streakBadge = document.getElementById('lqStreakBadge');
+      if (q.streak >= 2) {
+        streakBadge.classList.remove('hidden');
+        document.getElementById('lqStreakCount').textContent = q.streak;
+      } else {
+        streakBadge.classList.add('hidden');
+      }
+
+      // 選出 3 個干擾項 + 1 個正確答案
+      const distractors = shuffleArray(VOCAB_DATA.filter(item => item.id !== q.currentItem.id)).slice(0, 3);
+      const options = shuffleArray([q.currentItem, ...distractors]);
+
+      const grid = document.getElementById('lqOptionsGrid');
+      grid.innerHTML = options.map(opt => `
+        <button type="button" id="lq-opt-${opt.id}" onclick="handleListenQuizAnswer(${opt.id})"
+          class="polaroid-frame flex flex-col items-center justify-center p-3 hover:border-sky-400 hover:scale-[1.02] active:scale-95 transition cursor-pointer">
+          <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-xl overflow-hidden bg-sky-50">
+            ${getVocabImageHTML(opt)}
+          </div>
+        </button>
+      `).join('');
+
+      // 自動播放該題英式讀音
+      setTimeout(() => playListenQuizAudio(), 250);
+    }
+
+    function playListenQuizAudio() {
+      if (!state.lq.currentItem) return;
+      const btn = document.getElementById('lqPlayBtn');
+      speakWord(state.lq.currentItem.english, btn);
+    }
+
+    function handleListenQuizAnswer(selectedId) {
+      const q = state.lq;
+      if (q.answered) return;
+      q.answered = true;
+
+      const isCorrect = selectedId === q.currentItem.id;
+      const feedbackArea = document.getElementById('lqFeedbackArea');
+      const feedbackMsg = document.getElementById('lqFeedbackMsg');
+
+      // 標記按鈕顏色
+      const selectedBtn = document.getElementById(`lq-opt-${selectedId}`);
+      const correctBtn = document.getElementById(`lq-opt-${q.currentItem.id}`);
+
+      if (isCorrect) {
+        q.score += 10;
+        q.streak += 1;
+        playSoundEffect('correct');
+        selectedBtn.classList.add('ring-4', 'ring-emerald-500', 'bg-emerald-50');
+        feedbackArea.className = 'rounded-2xl p-4 text-center space-y-3 bg-emerald-100 border-2 border-emerald-400 animate-pop';
+        feedbackMsg.className = 'text-lg sm:text-xl font-black text-emerald-900';
+        feedbackMsg.textContent = `🎉 答對了！"${q.currentItem.english}" (${q.currentItem.chinese})`;
+      } else {
+        q.streak = 0;
+        playSoundEffect('wrong');
+        selectedBtn.classList.add('ring-4', 'ring-rose-500', 'bg-rose-50', 'opacity-75');
+        if (correctBtn) {
+          correctBtn.classList.add('ring-4', 'ring-emerald-500', 'bg-emerald-50');
+        }
+        feedbackArea.className = 'rounded-2xl p-4 text-center space-y-3 bg-rose-100 border-2 border-rose-300 animate-pop';
+        feedbackMsg.className = 'text-lg sm:text-xl font-black text-rose-900';
+        feedbackMsg.textContent = `💡 再接再厲！正確答案是 "${q.currentItem.english}" (${q.currentItem.chinese})`;
+      }
+
+      document.getElementById('lqScore').textContent = q.score;
+      document.getElementById('lqHintText').textContent = `${q.currentItem.english} — ${q.currentItem.chinese}`;
+      feedbackArea.classList.remove('hidden');
+    }
+
+    function nextListenQuizQuestion() {
+      state.lq.index += 1;
+      loadListenQuizQuestion();
+    }
+
+    function showListenQuizSummary() {
+      document.getElementById('listenQuizContainer').classList.add('hidden');
+      const summary = document.getElementById('listenQuizSummary');
+      summary.classList.remove('hidden');
+      const total = state.lq.questions.length * 10;
+      document.getElementById('lqSummaryText').textContent = `你在 12 題中獲得了 ${state.lq.score} / ${total} 分！繼續加油！`;
+      playSoundEffect('correct');
+    }
+
+    /**
+     * ==================== 模式 3：中英配對挑戰 ====================
+     */
+    function startMatchQuiz() {
+      document.getElementById('matchQuizContainer').classList.remove('hidden');
+      document.getElementById('matchQuizSummary').classList.add('hidden');
+      state.mq.questions = shuffleArray([...VOCAB_DATA]);
+      state.mq.index = 0;
+      state.mq.score = 0;
+      state.mq.streak = 0;
+      loadMatchQuizQuestion();
+    }
+
+    function loadMatchQuizQuestion() {
+      const q = state.mq;
+      if (q.index >= q.questions.length) {
+        showMatchQuizSummary();
+        return;
+      }
+
+      q.answered = false;
+      q.currentItem = q.questions[q.index];
+
+      document.getElementById('mqQuestionNum').textContent = q.index + 1;
+      document.getElementById('mqScore').textContent = q.score;
+      document.getElementById('mqChinesePrompt').textContent = q.currentItem.chinese;
+      document.getElementById('mqImageBox').innerHTML = getVocabImageHTML(q.currentItem);
+      document.getElementById('mqFeedbackArea').classList.add('hidden');
+
+      const streakBadge = document.getElementById('mqStreakBadge');
+      if (q.streak >= 2) {
+        streakBadge.classList.remove('hidden');
+        document.getElementById('mqStreakCount').textContent = q.streak;
+      } else {
+        streakBadge.classList.add('hidden');
+      }
+
+      const distractors = shuffleArray(VOCAB_DATA.filter(item => item.id !== q.currentItem.id)).slice(0, 3);
+      const options = shuffleArray([q.currentItem, ...distractors]);
+
+      const grid = document.getElementById('mqOptionsGrid');
+      grid.innerHTML = options.map((opt, idx) => {
+        const letters = ['A', 'B', 'C', 'D'];
+        return `
+          <button type="button" id="mq-opt-${opt.id}" onclick="handleMatchQuizAnswer(${opt.id})"
+            class="flex items-center gap-3 p-4 rounded-2xl bg-white hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-400 active:scale-98 text-left shadow-sm transition cursor-pointer">
+            <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-900 font-black flex items-center justify-center shrink-0">
+              ${letters[idx]}
+            </span>
+            <span class="text-lg sm:text-xl font-extrabold text-slate-800">${opt.english}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function handleMatchQuizAnswer(selectedId) {
+      const q = state.mq;
+      if (q.answered) return;
+      q.answered = true;
+
+      const isCorrect = selectedId === q.currentItem.id;
+      const feedbackArea = document.getElementById('mqFeedbackArea');
+      const feedbackMsg = document.getElementById('mqFeedbackMsg');
+      const replayBtn = document.getElementById('mqReplayAnswerBtn');
+
+      const selectedBtn = document.getElementById(`mq-opt-${selectedId}`);
+      const correctBtn = document.getElementById(`mq-opt-${q.currentItem.id}`);
+
+      // 答題後自動朗讀正確英文發音，加深記憶
+      speakWord(q.currentItem.english);
+      replayBtn.onclick = () => speakWord(q.currentItem.english, replayBtn);
+
+      if (isCorrect) {
+        q.score += 10;
+        q.streak += 1;
+        playSoundEffect('correct');
+        selectedBtn.className = 'flex items-center gap-3 p-4 rounded-2xl bg-emerald-500 border-2 border-emerald-600 text-white text-left shadow-md';
+        selectedBtn.querySelector('span:last-child').classList.replace('text-slate-800', 'text-white');
+        feedbackArea.className = 'rounded-2xl p-4 text-center space-y-3 bg-emerald-100 border-2 border-emerald-400 animate-pop';
+        feedbackMsg.className = 'text-lg sm:text-xl font-black text-emerald-900';
+        feedbackMsg.textContent = `🌟 太棒了！完全正確！`;
+      } else {
+        q.streak = 0;
+        playSoundEffect('wrong');
+        selectedBtn.className = 'flex items-center gap-3 p-4 rounded-2xl bg-rose-100 border-2 border-rose-400 text-rose-900 text-left opacity-80';
+        if (correctBtn) {
+          correctBtn.className = 'flex items-center gap-3 p-4 rounded-2xl bg-emerald-500 border-2 border-emerald-600 text-white text-left shadow-md';
+          correctBtn.querySelector('span:last-child').classList.replace('text-slate-800', 'text-white');
+        }
+        feedbackArea.className = 'rounded-2xl p-4 text-center space-y-3 bg-rose-100 border-2 border-rose-300 animate-pop';
+        feedbackMsg.className = 'text-lg sm:text-xl font-black text-rose-900';
+        feedbackMsg.textContent = `💪 正確答案是：${q.currentItem.english}`;
+      }
+
+      document.getElementById('mqScore').textContent = q.score;
+      feedbackArea.classList.remove('hidden');
+    }
+
+    function nextMatchQuizQuestion() {
+      state.mq.index += 1;
+      loadMatchQuizQuestion();
+    }
+
+    function showMatchQuizSummary() {
+      document.getElementById('matchQuizContainer').classList.add('hidden');
+      const summary = document.getElementById('matchQuizSummary');
+      summary.classList.remove('hidden');
+      const total = state.mq.questions.length * 10;
+      document.getElementById('mqSummaryText').textContent = `你在 12 題中獲得了 ${state.mq.score} / ${total} 分！表現非常出色！`;
+      playSoundEffect('correct');
+    }
+
+    /**
+     * 課本原圖全覽 Modal 控制
+     */
+    function renderReferenceQuickButtons() {
+      const container = document.getElementById('refQuickButtons');
+      container.innerHTML = VOCAB_DATA.map(item => `
+        <button onclick="speakWord('${item.english}', this)"
+          class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs sm:text-sm border border-sky-300 transition cursor-pointer">
+          ${item.id}. ${item.english} (${item.chinese}) 🔊
+        </button>
+      `).join('');
+    }
+
+    function openReferenceModal() {
+      document.getElementById('referenceModal').classList.remove('hidden');
+    }
+
+    function closeReferenceModal() {
+      document.getElementById('referenceModal').classList.add('hidden');
+    }
+
+    /**
+     * 工具函式：陣列隨機洗牌
+     */
+    function shuffleArray(arr) {
       for (let i = arr.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
       return arr;
-    }
-
-    function buildQuestions(includeReflexive) {
-      const shuffledVocab = shuffle(VOCAB_ITEMS);
-      return shuffledVocab.map((item) => {
-        const profile = SUBJECT_PROFILES[Math.floor(Math.random() * SUBJECT_PROFILES.length)];
-        const actionPhrase = item.basePhrase.replace("{poss}", profile.possessive);
-
-        const chunks = [profile.subject, "couldn't", actionPhrase];
-        if (includeReflexive) {
-          const ref = profile.reflexives[Math.floor(Math.random() * profile.reflexives.length)];
-          chunks.push(ref);
-        }
-        chunks.push(profile.whenClause);
-
-        return {
-          vocabId: item.id,
-          svg: item.svg,
-          chunks
-        };
-      });
-    }
-
-    function startGame() {
-      const includeReflexive = reflexiveCheckbox.checked;
-      questions = buildQuestions(includeReflexive);
-      currentIndex = 0;
-      score = 0;
-
-      document.getElementById("home-screen").classList.add("hidden");
-      document.getElementById("end-screen").classList.add("hidden");
-      document.getElementById("game-screen").classList.remove("hidden");
-
-      loadQuestion();
-    }
-
-    function goHome() {
-      document.getElementById("game-screen").classList.add("hidden");
-      document.getElementById("end-screen").classList.add("hidden");
-      document.getElementById("home-screen").classList.remove("hidden");
-    }
-
-    function loadQuestion() {
-      const q = questions[currentIndex];
-      currentTargetChunks = q.chunks;
-      selectedChunks = [];
-      bankChunks = shuffle(q.chunks.map((text, idx) => ({ id: idx, text })));
-      answeredCurrent = false;
-
-      document.getElementById("progress-text").textContent = `第 ${currentIndex + 1} / ${questions.length} 題`;
-      document.getElementById("score-text").textContent = `得分：${score}`;
-      document.getElementById("svg-box").innerHTML = q.svg;
-      document.getElementById("vocab-number").textContent = `圖卡 #${q.vocabId}`;
-
-      const feedback = document.getElementById("feedback");
-      feedback.textContent = "";
-      feedback.className = "feedback";
-
-      document.getElementById("check-btn").classList.remove("hidden");
-      document.getElementById("next-btn").classList.add("hidden");
-
-      renderZones();
-    }
-
-    function renderZones() {
-      const answerZone = document.getElementById("answer-zone");
-      const bankZone = document.getElementById("bank-zone");
-      answerZone.innerHTML = "";
-      bankZone.innerHTML = "";
-
-      selectedChunks.forEach((item, index) => {
-        const btn = document.createElement("button");
-        btn.className = "chunk-btn";
-        btn.textContent = item.text;
-        btn.onclick = () => {
-          if (answeredCurrent) return;
-          selectedChunks.splice(index, 1);
-          bankChunks.push(item);
-          renderZones();
-        };
-        answerZone.appendChild(btn);
-      });
-
-      bankChunks.forEach((item, index) => {
-        const btn = document.createElement("button");
-        btn.className = "chunk-btn";
-        btn.textContent = item.text;
-        btn.onclick = () => {
-          if (answeredCurrent) return;
-          bankChunks.splice(index, 1);
-          selectedChunks.push(item);
-          renderZones();
-        };
-        bankZone.appendChild(btn);
-      });
-    }
-
-    function resetCurrent() {
-      if (answeredCurrent) return;
-      bankChunks = shuffle([...bankChunks, ...selectedChunks]);
-      selectedChunks = [];
-      document.getElementById("feedback").textContent = "";
-      renderZones();
-    }
-
-    function checkAnswer() {
-      const feedback = document.getElementById("feedback");
-      if (selectedChunks.length !== currentTargetChunks.length) {
-        feedback.textContent = "⚠️ 請先點選所有詞組排成完整句子喔！";
-        feedback.className = "feedback err";
-        return;
-      }
-
-      const userSentence = selectedChunks.map((c) => c.text).join(" ");
-      const targetSentence = currentTargetChunks.join(" ");
-
-      if (userSentence === targetSentence) {
-        answeredCurrent = true;
-        score += 10;
-        document.getElementById("score-text").textContent = `得分：${score}`;
-        feedback.textContent = `🎉 答對了！ ${targetSentence}`;
-        feedback.className = "feedback ok";
-        document.getElementById("check-btn").classList.add("hidden");
-        document.getElementById("next-btn").classList.remove("hidden");
-        speakText(targetSentence);
-      } else {
-        feedback.textContent = "❌ 順序還差一點點，再試試看！";
-        feedback.className = "feedback err";
-      }
-    }
-
-    function nextQuestion() {
-      currentIndex++;
-      if (currentIndex < questions.length) {
-        loadQuestion();
-      } else {
-        document.getElementById("game-screen").classList.add("hidden");
-        document.getElementById("end-screen").classList.remove("hidden");
-        document.getElementById("final-score-text").textContent = `你的總分是 ${score} / ${questions.length * 10} 分！`;
-      }
-    }
-
-    function speakText(text) {
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = "en-US";
-        utter.rate = 0.9;
-        window.speechSynthesis.speak(utter);
-      }
-    }
-
-    function speakCurrent() {
-      const text = selectedChunks.length > 0
-        ? selectedChunks.map((c) => c.text).join(" ")
-        : currentTargetChunks.join(" ");
-      speakText(text);
     }
   </script>
 </body>
