@@ -343,6 +343,53 @@
     </div>
   </main>
 
+  <!-- 下方互動練習遊戲區（無限題數、即時計分、模仿練習題樣式） -->
+  <section id="quiz-section" class="w-full max-w-5xl mt-5 mb-4">
+    <div class="comic-card rounded-3xl p-4 sm:p-6 bg-white border-sky-200">
+      <!-- 遊戲標題與計分板 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b-2 border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-2xl shadow-sm border-2 border-sky-600">
+            🎯
+          </div>
+          <div>
+            <h2 id="quiz-title" class="text-lg sm:text-xl font-black text-slate-800">
+              方向小挑戰（無限練習題）
+            </h2>
+            <p id="quiz-subtitle" class="text-xs sm:text-sm text-slate-500 font-medium">
+              從下拉選單選出正確方向，再按藍色「✓」核對答案！忘記時可點「同步到羅盤」幫忙喔！
+            </p>
+          </div>
+        </div>
+
+        <!-- 計分板與換新題組按鈕 -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="flex items-center gap-3 px-4 py-2 rounded-2xl bg-amber-50 border-2 border-amber-300">
+            <div class="text-center">
+              <div id="score-label" class="text-[11px] font-bold text-amber-700">總得分</div>
+              <div id="score-value" class="text-xl font-black text-amber-600 leading-none">0</div>
+            </div>
+            <div class="h-7 w-[2px] bg-amber-200"></div>
+            <div class="text-center">
+              <div id="streak-label" class="text-[11px] font-bold text-emerald-700">答對題數</div>
+              <div id="solved-count" class="text-xl font-black text-emerald-600 leading-none">0</div>
+            </div>
+          </div>
+
+          <button id="btn-new-batch" type="button" onclick="generateNewBatch()" class="btn-bounce px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm sm:text-base shadow-md border-b-4 border-emerald-700 flex items-center gap-1.5 cursor-pointer">
+            <span>✨</span>
+            <span id="new-batch-text">再出 3 題</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 題目列表容器 -->
+      <div id="quiz-questions-container" class="flex flex-col gap-4">
+        <!-- 由 JS 動態產生題目卡片 -->
+      </div>
+    </div>
+  </section>
+
   <script>
     /**
      * 8個方向資料定義（順時針排列，0° 為北）
@@ -818,10 +865,429 @@
 
       // 4. 繪製橘紅色轉向尖嘴弧線
       renderTurnArc(replayArcAnim);
+
+      // 5. 同步更新下方練習題的語言與下拉選單選項
+      renderQuizQuestions();
     }
 
-    // 頁面載入完成後啟動初始化
-    window.addEventListener('DOMContentLoaded', init);
+    /**
+     * ==========================================
+     * 下方「方向小挑戰」無限題庫與計分系統
+     * ==========================================
+     */
+    const STUDENT_NAMES_ZH = ['卓楠', '伊玲', '芷雅', '子軒', '樂兒', '浩然', '思琪', '柏宇', '心悅', '俊傑', '嘉欣', '家朗'];
+    const STUDENT_NAMES_EN = ['Cheuk Nam', 'Yee Ling', 'Tsz Nga', 'Tsz Hin', 'Lok Yi', 'Ho Yin', 'Sze Ki', 'Pak Yu', 'Sum Yuet', 'Chun Kit', 'Ka Yan', 'Ka Long'];
+
+    let quizState = {
+      score: 0,
+      solvedCount: 0,
+      questionSerial: 0,
+      questions: [] // Array of question objects
+    };
+
+    /**
+     * 隨機從陣列挑選一個元素
+     */
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    /**
+     * 產生一道新題目
+     * 題型包含：
+     * 1. 'relative': 面向某方，求後面、左面、右面（3個空格，如圖題 ③）
+     * 2. 'forward_turn': 面向某方，向左／右轉 1、2 或 3 個直角後，會面向哪一方（如圖題 ④ ⑤）
+     * 3. 'reverse_turn': 逆向推算題 — 向左／右轉 1、2 或 3 個直角後，面向某方，原本面向哪一方
+     */
+    function createSingleQuestion() {
+      quizState.questionSerial += 1;
+      const serial = quizState.questionSerial;
+      const nameIdx = Math.floor(Math.random() * STUDENT_NAMES_ZH.length);
+      const typePool = ['relative', 'forward_turn', 'reverse_turn'];
+      const qType = pickRandom(typePool);
+
+      const baseDirIdx = Math.floor(Math.random() * 8);
+
+      if (qType === 'relative') {
+        // 後面 (+4), 左面 (-2), 右面 (+2)
+        const backIdx = (baseDirIdx + 4) % 8;
+        const leftIdx = (baseDirIdx - 2 + 8) % 8;
+        const rightIdx = (baseDirIdx + 2) % 8;
+
+        return {
+          id: `q-${serial}`,
+          number: serial,
+          type: 'relative',
+          nameIdx,
+          startDirIdx: baseDirIdx,
+          syncDirIdx: baseDirIdx, // 點擊同步到羅盤時，讓小女孩面向題目的起始方向
+          answers: [backIdx, leftIdx, rightIdx],
+          userSelections: ['', '', ''],
+          fieldStatus: [null, null, null], // null | true | false
+          isSolved: false
+        };
+      } else if (qType === 'forward_turn') {
+        const rightAngles = pickRandom([1, 2, 3]); // 1個、2個或3個直角 (無45°)
+        const turnDir = pickRandom(['left', 'right']); // 'left' (-2 steps per right angle) | 'right' (+2 steps per right angle)
+        const deltaSteps = (turnDir === 'right' ? 2 : -2) * rightAngles;
+        const targetIdx = (baseDirIdx + deltaSteps + 16) % 8;
+
+        return {
+          id: `q-${serial}`,
+          number: serial,
+          type: 'forward_turn',
+          nameIdx,
+          startDirIdx: baseDirIdx,
+          syncDirIdx: baseDirIdx,
+          rightAngles,
+          turnDir,
+          answers: [targetIdx],
+          userSelections: [''],
+          fieldStatus: [null],
+          isSolved: false
+        };
+      } else {
+        // reverse_turn: 逆向推算題
+        const rightAngles = pickRandom([1, 2, 3]); // 1個、2個或3個直角
+        const turnDir = pickRandom(['left', 'right']);
+        const deltaSteps = (turnDir === 'right' ? 2 : -2) * rightAngles;
+        const endDirIdx = (baseDirIdx + deltaSteps + 16) % 8;
+
+        return {
+          id: `q-${serial}`,
+          number: serial,
+          type: 'reverse_turn',
+          nameIdx,
+          originalDirIdx: baseDirIdx,
+          endDirIdx: endDirIdx,
+          syncDirIdx: endDirIdx, // 同步到羅盤時，先面向「轉完後的方向」，方便學生反推回去
+          rightAngles,
+          turnDir,
+          answers: [baseDirIdx],
+          userSelections: [''],
+          fieldStatus: [null],
+          isSolved: false
+        };
+      }
+    }
+
+    /**
+     * 產生一組新的 3 道題目（保留累計分數）
+     */
+    function generateNewBatch() {
+      quizState.questions = [
+        createSingleQuestion(),
+        createSingleQuestion(),
+        createSingleQuestion()
+      ];
+      renderQuizQuestions();
+    }
+
+    /**
+     * 單題換題（做完一題後也可以單獨換下一題，不限題數）
+     */
+    function replaceSingleQuestion(qIndex) {
+      quizState.questions[qIndex] = createSingleQuestion();
+      renderQuizQuestions();
+    }
+
+    /**
+     * 學生更改某個空格的下拉選單選項
+     */
+    function handleQuizSelectChange(qIndex, blankIndex, val) {
+      const q = quizState.questions[qIndex];
+      if (!q || q.isSolved) return;
+      q.userSelections[blankIndex] = val;
+      // 清除該格先前的錯誤標記，方便重新核對
+      q.fieldStatus[blankIndex] = null;
+      renderQuizQuestions();
+    }
+
+    /**
+     * 點擊題目右側的藍色打勾按鈕，核對該題答案並計分
+     */
+    function checkQuestionAnswer(qIndex) {
+      const q = quizState.questions[qIndex];
+      if (!q || q.isSolved) return;
+
+      let allFilled = true;
+      let allCorrect = true;
+
+      q.answers.forEach((correctDirIdx, bIdx) => {
+        const selectedVal = q.userSelections[bIdx];
+        if (selectedVal === '') {
+          allFilled = false;
+          allCorrect = false;
+          q.fieldStatus[bIdx] = false;
+        } else if (Number(selectedVal) === correctDirIdx) {
+          q.fieldStatus[bIdx] = true;
+        } else {
+          allCorrect = false;
+          q.fieldStatus[bIdx] = false;
+        }
+      });
+
+      if (allFilled && allCorrect) {
+        q.isSolved = true;
+        // 3格題目得 30 分，1格題目得 10 分
+        const earnedPoints = q.answers.length * 10;
+        quizState.score += earnedPoints;
+        quizState.solvedCount += 1;
+        updateScoreboard();
+      }
+
+      renderQuizQuestions();
+    }
+
+    /**
+     * 一鍵把題目情境同步到上方羅盤，幫助學生視覺化思考
+     */
+    function syncQuestionToCompass(dirIdx) {
+      // 重設上方為北方，並讓小女孩面向指定方向
+      state.topIndex = 0;
+      state.facingIndex = dirIdx;
+      state.turnArcs = [];
+
+      const targetCompassAngle = 0;
+      const targetGirlAngle = dirIdx * 45;
+      state.compassVisualAngle = getShortestTargetAngle(state.compassVisualAngle, targetCompassAngle);
+      state.girlVisualAngle = getShortestTargetAngle(state.girlVisualAngle, targetGirlAngle);
+
+      updateUI(true, false);
+
+      // 平滑捲動到上方羅盤區
+      const headerEl = document.querySelector('header');
+      if (headerEl) {
+        headerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    /**
+     * 更新計分板數字
+     */
+    function updateScoreboard() {
+      const scoreEl = document.getElementById('score-value');
+      const solvedEl = document.getElementById('solved-count');
+      if (scoreEl) scoreEl.textContent = String(quizState.score);
+      if (solvedEl) solvedEl.textContent = String(quizState.solvedCount);
+    }
+
+    /**
+     * 產生下拉選單 HTML 字串
+     */
+    function buildBlankSelectHTML(qIndex, blankIndex, q, isZh) {
+      const currentVal = q.userSelections[blankIndex];
+      const status = q.fieldStatus[blankIndex];
+
+      let borderClass = 'border-slate-400 bg-white text-slate-800 focus:border-sky-500';
+      if (q.isSolved || status === true) {
+        borderClass = 'border-emerald-500 bg-emerald-50 text-emerald-800 font-black';
+      } else if (status === false) {
+        borderClass = 'border-rose-500 bg-rose-50 text-rose-700 animate-pulse';
+      }
+
+      const placeholderText = isZh ? '請選擇' : 'Select';
+      let optionsHTML = `<option value="" ${currentVal === '' ? 'selected' : ''}>-- ${placeholderText} --</option>`;
+
+      DIRECTIONS.forEach((dir, idx) => {
+        const label = isZh ? dir.zh : dir.en;
+        const selectedAttr = currentVal !== '' && Number(currentVal) === idx ? 'selected' : '';
+        optionsHTML += `<option value="${idx}" ${selectedAttr}>${label}</option>`;
+      });
+
+      const disabledAttr = q.isSolved ? 'disabled' : '';
+      return `
+        <select
+          onchange="handleQuizSelectChange(${qIndex}, ${blankIndex}, this.value)"
+          ${disabledAttr}
+          aria-label="選擇方向"
+          class="inline-block mx-1 px-2.5 py-1 rounded-xl border-2 ${borderClass} font-bold text-base sm:text-lg shadow-xs focus:outline-none cursor-pointer transition-colors"
+        >
+          ${optionsHTML}
+        </select>
+      `;
+    }
+
+    /**
+     * 渲染所有練習題到畫面
+     */
+    function renderQuizQuestions() {
+      const isZh = state.lang === 'zh';
+
+      // 更新遊戲區標題與計分板文字
+      const quizTitle = document.getElementById('quiz-title');
+      const quizSubtitle = document.getElementById('quiz-subtitle');
+      const scoreLabel = document.getElementById('score-label');
+      const streakLabel = document.getElementById('streak-label');
+      const newBatchText = document.getElementById('new-batch-text');
+
+      if (quizTitle) quizTitle.textContent = isZh ? '方向小挑戰（無限練習題）' : 'Direction Challenge (Unlimited Practice)';
+      if (quizSubtitle) {
+        quizSubtitle.textContent = isZh
+          ? '從下拉選單選出正確方向，再按藍色「✓」核對答案！忘記時可點「同步到羅盤」幫忙喔！'
+          : 'Choose the directions from the dropdowns and click the blue "✓" button to check!';
+      }
+      if (scoreLabel) scoreLabel.textContent = isZh ? '總得分' : 'Score';
+      if (streakLabel) streakLabel.textContent = isZh ? '答對題數' : 'Solved';
+      if (newBatchText) newBatchText.textContent = isZh ? '再出 3 題' : 'New 3 Questions';
+
+      const container = document.getElementById('quiz-questions-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const rightAngleZhMap = { 1: '一個直角', 2: '兩個直角', 3: '三個直角' };
+      const rightAngleEnMap = { 1: '1 right angle', 2: '2 right angles', 3: '3 right angles' };
+
+      quizState.questions.forEach((q, qIndex) => {
+        const studentName = isZh ? STUDENT_NAMES_ZH[q.nameIdx] : STUDENT_NAMES_EN[q.nameIdx];
+        let sentenceHTML = '';
+
+        if (q.type === 'relative') {
+          const startDirText = isZh ? DIRECTIONS[q.startDirIdx].zhFull : DIRECTIONS[q.startDirIdx].en;
+          const selectBack = buildBlankSelectHTML(qIndex, 0, q, isZh);
+          const selectLeft = buildBlankSelectHTML(qIndex, 1, q, isZh);
+          const selectRight = buildBlankSelectHTML(qIndex, 2, q, isZh);
+
+          if (isZh) {
+            sentenceHTML = `
+              <span class="underline decoration-2 underline-offset-4 font-black text-slate-900">${studentName}</span>面向<span class="font-black text-indigo-700">${startDirText}</span>，他的後面是${selectBack}方，<br class="hidden sm:inline" />
+              他的左面是${selectLeft}方，他的右面是${selectRight}方。
+            `;
+          } else {
+            sentenceHTML = `
+              <span class="underline decoration-2 underline-offset-4 font-black text-slate-900">${studentName}</span> is facing <span class="font-black text-indigo-700">${startDirText}</span>. Behind is ${selectBack},<br class="hidden sm:inline" />
+              on the left is ${selectLeft}, and on the right is ${selectRight}.
+            `;
+          }
+        } else if (q.type === 'forward_turn') {
+          const startDirText = isZh ? DIRECTIONS[q.startDirIdx].zhFull : DIRECTIONS[q.startDirIdx].en;
+          const turnTextZh = q.turnDir === 'left' ? '向左轉' : '向右轉';
+          const turnTextEn = q.turnDir === 'left' ? 'turns left by' : 'turns right by';
+          const angleText = isZh ? rightAngleZhMap[q.rightAngles] : rightAngleEnMap[q.rightAngles];
+          const selectTarget = buildBlankSelectHTML(qIndex, 0, q, isZh);
+
+          if (isZh) {
+            sentenceHTML = `
+              <span class="underline decoration-2 underline-offset-4 font-black text-slate-900">${studentName}</span>面向<span class="font-black text-indigo-700">${startDirText}</span>，<span class="font-bold text-orange-600">${turnTextZh}${angleText}</span>後，<br class="hidden sm:inline" />
+              會面向${selectTarget}方。
+            `;
+          } else {
+            sentenceHTML = `
+              <span class="underline decoration-2 underline-offset-4 font-black text-slate-900">${studentName}</span> is facing <span class="font-black text-indigo-700">${startDirText}</span>. After ${studentName} <span class="font-bold text-orange-600">${turnTextEn} ${angleText}</span>,<br class="hidden sm:inline" />
+              ${studentName} will face ${selectTarget}.
+            `;
+          }
+        } else {
+          // reverse_turn 逆向推算題
+          const endDirText = isZh ? DIRECTIONS[q.endDirIdx].zhFull : DIRECTIONS[q.endDirIdx].en;
+          const turnTextZh = q.turnDir === 'left' ? '向左轉' : '向右轉';
+          const turnTextEn = q.turnDir === 'left' ? 'turning left by' : 'turning right by';
+          const angleText = isZh ? rightAngleZhMap[q.rightAngles] : rightAngleEnMap[q.rightAngles];
+          const selectOriginal = buildBlankSelectHTML(qIndex, 0, q, isZh);
+
+          if (isZh) {
+            sentenceHTML = `
+              <span class="px-2 py-0.5 mr-1.5 rounded-lg bg-purple-100 text-purple-700 text-xs font-black align-middle">逆向思考</span>
+              <span class="underline decoration-2 underline-offset-4 font-black text-slate-900">${studentName}</span><span class="font-bold text-orange-600">${turnTextZh}${angleText}</span>後，會面向<span class="font-black text-indigo-700">${endDirText}</span>，<br class="hidden sm:inline" />
+              他原本面向${selectOriginal}方。
+            `;
+          } else {
+            sentenceHTML = `
+              <span class="px-2 py-0.5 mr-1.5 rounded-lg bg-purple-100 text-purple-700 text-xs font-black align-middle">Reverse</span>
+              After <span class="font-bold text-orange-600">${turnTextEn} ${angleText}</span>, <span class="underline decoration-2 underline-offset-4 font-black text-slate-900">${studentName}</span> faces <span class="font-black text-indigo-700">${endDirText}</span>.<br class="hidden sm:inline" />
+              Originally, ${studentName} was facing ${selectOriginal}.
+            `;
+          }
+        }
+
+        // 回饋訊息狀態
+        const hasWrongAttempt = !q.isSolved && q.fieldStatus.some(s => s === false);
+        let feedbackHTML = '';
+        if (q.isSolved) {
+          const pts = q.answers.length * 10;
+          feedbackHTML = isZh
+            ? `<span class="text-emerald-600 font-black text-sm flex items-center gap-1">🎉 答對了！+${pts} 分</span>`
+            : `<span class="text-emerald-600 font-black text-sm flex items-center gap-1">🎉 Correct! +${pts} pts</span>`;
+        } else if (hasWrongAttempt) {
+          feedbackHTML = isZh
+            ? `<span class="text-rose-600 font-bold text-xs sm:text-sm">❌ 紅色框框還要再想想喔！可以按「同步到羅盤」轉轉看！</span>`
+            : `<span class="text-rose-600 font-bold text-xs sm:text-sm">❌ Check the red box again! Try "Sync to Compass" for help!</span>`;
+        }
+
+        const cardBgClass = q.isSolved
+          ? 'bg-emerald-50/60 border-emerald-300'
+          : hasWrongAttempt
+            ? 'bg-rose-50/40 border-rose-200'
+            : 'bg-slate-50/80 border-slate-200 hover:border-sky-300';
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-4 border-2 transition-all flex flex-col md:flex-row md:items-center justify-between gap-3 ${cardBgClass}`;
+
+        const syncBtnText = isZh ? '🧭 同步到羅盤' : '🧭 Sync Compass';
+        const nextOneText = isZh ? '換下一題 ➔' : 'Next Question ➔';
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3 flex-1">
+            <!-- 圓圈題號 -->
+            <span class="w-8 h-8 rounded-full border-2 border-slate-700 bg-white text-slate-800 font-black text-sm flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+              ${q.number}
+            </span>
+
+            <div class="flex-1">
+              <div class="text-base sm:text-lg font-medium text-slate-800 leading-relaxed">
+                ${sentenceHTML}
+              </div>
+              ${feedbackHTML ? `<div class="mt-2">${feedbackHTML}</div>` : ''}
+            </div>
+          </div>
+
+          <!-- 右側操作區：同步羅盤 + 藍色核對打勾按鈕（參考題圖樣式） -->
+          <div class="flex items-center justify-end gap-2.5 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-200/70">
+            <button
+              type="button"
+              onclick="syncQuestionToCompass(${q.syncDirIdx})"
+              class="btn-bounce px-3 py-2 rounded-xl bg-white hover:bg-sky-50 text-sky-700 border-2 border-sky-200 font-bold text-xs sm:text-sm flex items-center gap-1 cursor-pointer"
+              title="把題目的方向同步到上方羅盤"
+            >
+              ${syncBtnText}
+            </button>
+
+            ${
+              q.isSolved
+                ? `<button
+                    type="button"
+                    onclick="replaceSingleQuestion(${qIndex})"
+                    class="btn-bounce px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs sm:text-sm shadow-sm cursor-pointer"
+                  >
+                    ${nextOneText}
+                  </button>`
+                : `<button
+                    type="button"
+                    onclick="checkQuestionAnswer(${qIndex})"
+                    aria-label="核對答案"
+                    class="btn-bounce w-11 h-11 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-black text-xl shadow-md border-b-4 border-sky-700 flex items-center justify-center cursor-pointer"
+                  >
+                    ✓
+                  </button>`
+            }
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    // 修改初始化流程，啟動時同時產生第一批 3 道練習題
+    const originalInit = init;
+    init = function () {
+      originalInit();
+      generateNewBatch();
+    };
+
+    // 確保網頁載入完成後立即初始化羅盤與練習題
+    window.addEventListener('DOMContentLoaded', () => {
+      init();
+    });
   </script>
 </body>
 </html>
