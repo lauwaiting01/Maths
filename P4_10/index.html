@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小四數學：8個方向互動學習工具</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Fredoka', sans-serif;
+      background: linear-gradient(135deg, #f0f9ff 0%, #fefce8 100%);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .comic-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 3px solid #e2e8f0;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    }
+    .btn-bounce {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+    }
+    .btn-bounce:active {
+      transform: scale(0.95) translateY(2px);
+    }
+    /* Smooth rotation for SVG groups */
+    .smooth-rotate {
+      transition: transform 0.55s cubic-bezier(0.34, 1.35, 0.64, 1);
+    }
+    .no-transition {
+      transition: none !important;
+    }
+    /* 橘紅色轉向弧形箭頭的描邊繪製進場動畫 */
+    @keyframes drawTurnArc {
+      0% {
+        stroke-dashoffset: var(--arc-len, 180);
+        opacity: 0.25;
+      }
+      100% {
+        stroke-dashoffset: 0;
+        opacity: 1;
+      }
+    }
+    .arc-draw-animate {
+      stroke-dasharray: var(--arc-len, 180);
+      stroke-dashoffset: 0;
+      animation: drawTurnArc 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    /* Custom scrollbar for small screens */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-5 text-slate-800">
+
+  <!-- 頂部標題與語言/重設列 -->
+  <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 mb-3">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-amber-400 flex items-center justify-center shadow-md border-2 border-amber-500 text-white font-black text-2xl">
+        🧭
+      </div>
+      <div>
+        <h1 id="app-title" class="text-xl sm:text-2xl font-black text-slate-800 tracking-wide">
+          小四數學：8個方向學習工具
+        </h1>
+        <p id="app-subtitle" class="text-xs sm:text-sm text-slate-500 font-medium">
+          點擊按鈕轉動小朋友，觀察方向與紅線變化！
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- 語言切換按鈕 -->
+      <button id="btn-lang" onclick="toggleLanguage()" class="btn-bounce px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm sm:text-base shadow-md border-b-4 border-indigo-800 flex items-center gap-2 cursor-pointer">
+        <span>🌐</span>
+        <span id="lang-btn-text">切換：英文縮寫 (N, NE...)</span>
+      </button>
+
+      <!-- 重設按鈕 -->
+      <button id="btn-reset" onclick="resetAll()" class="btn-bounce px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm sm:text-base shadow-md border-b-4 border-rose-700 flex items-center gap-1.5 cursor-pointer">
+        <span>🔄</span>
+        <span id="reset-btn-text">重設</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 即時教學狀態提示欄 -->
+  <div class="w-full max-w-5xl mb-3">
+    <div class="comic-card rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6 text-center bg-gradient-to-r from-sky-50 via-white to-amber-50 border-sky-200">
+      <div class="flex items-center gap-2 text-base sm:text-lg font-bold text-slate-700">
+        <span class="inline-block w-3 h-3 rounded-full bg-slate-800"></span>
+        <span id="status-top-label">現在上方是：</span>
+        <span id="status-top-value" class="px-3 py-0.5 rounded-xl bg-slate-800 text-white font-black text-lg sm:text-xl">北方</span>
+      </div>
+      <div class="hidden sm:block text-slate-300 font-black">|</div>
+      <div class="flex items-center gap-2 text-base sm:text-lg font-bold text-slate-700">
+        <span class="inline-block w-3 h-3 rounded-full bg-red-600 animate-ping"></span>
+        <span id="status-facing-label">小朋友面向：</span>
+        <span id="status-facing-value" class="px-3 py-0.5 rounded-xl bg-red-600 text-white font-black text-lg sm:text-xl shadow-sm">北方</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主要互動區：左側羅盤畫布 + 右側控制面板 -->
+  <main class="w-full max-w-5xl flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+    
+    <!-- 羅盤互動視覺區 (佔 7 欄) -->
+    <div class="lg:col-span-7 comic-card rounded-3xl p-2 sm:p-4 flex flex-col items-center justify-center relative overflow-hidden bg-white">
+      <!-- 頂部「正上方」小提示標籤 -->
+      <div class="mb-1 px-3 py-0.5 rounded-full bg-slate-100 border border-slate-300 text-xs font-bold text-slate-600 flex items-center gap-1">
+        <span>⬆️</span>
+        <span id="top-indicator-text">上方 (Top)</span>
+      </div>
+
+      <!-- 響應式 SVG 羅盤與小女孩 -->
+      <div class="w-full max-w-[440px] aspect-square relative flex items-center justify-center">
+        <svg id="compass-svg" viewBox="0 0 500 500" class="w-full h-full overflow-visible">
+          <defs>
+            <!-- 橘紅色轉向尖嘴箭頭標記 -->
+            <marker id="turn-arrowhead" markerWidth="6" markerHeight="6" refX="4.5" refY="3" orient="auto">
+              <path d="M 0 0.5 L 5.5 3 L 0 5.5 z" fill="#ea580c" />
+            </marker>
+            <!-- 陰影濾鏡 -->
+            <filter id="soft-shadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.18"/>
+            </filter>
+          </defs>
+
+          <!-- 背景淡色輔助圓環 -->
+          <circle cx="250" cy="250" r="155" fill="none" stroke="#f1f5f9" stroke-width="2" stroke-dasharray="6 6" />
+          <circle cx="250" cy="250" r="105" fill="none" stroke="#f8fafc" stroke-width="2" />
+
+          <!-- 可旋轉的羅盤線條與北方黑箭頭群組 (中心 250, 250) -->
+          <g id="compass-lines-group" class="smooth-rotate" style="transform-origin: 250px 250px;">
+            <!-- 8條方向放射線將由 JS 動態渲染，方便控制哪一條變紅加粗 -->
+            <g id="rays-container"></g>
+          </g>
+
+          <!-- 轉向弧形箭頭（橘紅色尖嘴）層：顯示從原本方向轉到新方向的圓弧 -->
+          <g id="turn-arc-group">
+            <path id="turn-arc-path" d="" fill="none" stroke="#ea580c" stroke-width="4" stroke-linecap="round" marker-end="url(#turn-arrowhead)" opacity="0" />
+          </g>
+
+          <!-- 8個方向文字標籤層（文字始終保持正向水平閱讀，位置隨羅盤平滑移動） -->
+          <g id="labels-container"></g>
+
+          <!-- 裝飾小蝴蝶（參考原圖左下角的可愛元素，點綴童趣感） -->
+          <g transform="translate(58, 432) rotate(-25) scale(0.72)" opacity="0.9">
+            <!-- 翅膀 -->
+            <ellipse cx="-14" cy="-10" rx="18" ry="12" fill="#d946ef" />
+            <ellipse cx="-12" cy="10" rx="15" ry="10" fill="#e879f9" />
+            <ellipse cx="14" cy="-10" rx="18" ry="12" fill="#c026d3" />
+            <ellipse cx="12" cy="10" rx="15" ry="10" fill="#d946ef" />
+            <circle cx="-15" cy="-10" r="6" fill="#fbcfe8" />
+            <circle cx="15" cy="-10" r="6" fill="#fbcfe8" />
+            <!-- 身體與觸角 -->
+            <rect x="-4" y="-14" width="8" height="28" rx="4" fill="#fb923c" />
+            <circle cx="0" cy="-16" r="7" fill="#f472b6" />
+            <circle cx="-3" cy="-18" r="2" fill="#1e293b" />
+            <circle cx="3" cy="-18" r="2" fill="#1e293b" />
+            <path d="M -2 -22 Q -6 -30 -10 -28" fill="none" stroke="#db2777" stroke-width="2" stroke-linecap="round" />
+            <path d="M 2 -22 Q 6 -30 10 -28" fill="none" stroke="#db2777" stroke-width="2" stroke-linecap="round" />
+          </g>
+
+          <!-- 中央俯視小女孩角色（預設 0度 = 臉與雙手朝向正上方，隨面向角度平滑旋轉） -->
+          <g id="girl-character" class="smooth-rotate" style="transform-origin: 250px 250px;" filter="url(#soft-shadow)">
+            <!-- 預設朝上 (0°)：身體在下方，頭頂在上方，臉朝前上方（俯視視角） -->
+            <g transform="translate(250, 250)">
+              <!-- 伸出的雙手（朝上方/前方伸展，表示面向方向） -->
+              <!-- 左手 -->
+              <g transform="translate(-26, -24) rotate(-28)">
+                <rect x="-5" y="-18" width="10" height="22" rx="5" fill="#fde0c8" stroke="#e5b899" stroke-width="1"/>
+                <!-- 小手指 -->
+                <circle cx="-3" cy="-18" r="2.2" fill="#fde0c8"/>
+                <circle cx="0" cy="-19.5" r="2.2" fill="#fde0c8"/>
+                <circle cx="3" cy="-18" r="2.2" fill="#fde0c8"/>
+              </g>
+              <!-- 右手 -->
+              <g transform="translate(26, -24) rotate(28)">
+                <rect x="-5" y="-18" width="10" height="22" rx="5" fill="#fde0c8" stroke="#e5b899" stroke-width="1"/>
+                <!-- 小手指 -->
+                <circle cx="-3" cy="-18" r="2.2" fill="#fde0c8"/>
+                <circle cx="0" cy="-19.5" r="2.2" fill="#fde0c8"/>
+                <circle cx="3" cy="-18" r="2.2" fill="#fde0c8"/>
+              </g>
+
+              <!-- 紅衣與藍色短褲（身體在後方/下方，俯視略微露出） -->
+              <path d="M -22 -14 C -26 -24, 26 -24, 22 -14 L 18 4 C 12 8, -12 8, -18 4 Z" fill="#f87171" />
+              <!-- 衣服領口 -->
+              <path d="M -12 -18 Q 0 -12 12 -18" fill="none" stroke="#fecaca" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- 藍色小短褲微露 -->
+              <path d="M -21 -12 L -24 -18 L -16 -20 Z" fill="#3b82f6" />
+              <path d="M 21 -12 L 24 -18 L 16 -20 Z" fill="#3b82f6" />
+
+              <!-- 頭部（俯視圓臉，臉部朝上，後腦勺深棕色頭髮在下方） -->
+              <!-- 臉部底色 -->
+              <ellipse cx="0" cy="-10" rx="32" ry="27" fill="#fde0c8" />
+
+              <!-- 腮紅 -->
+              <ellipse cx="-19" cy="-21" rx="5.5" ry="3.2" fill="#fca5a5" opacity="0.65" />
+              <ellipse cx="19" cy="-21" rx="5.5" ry="3.2" fill="#fca5a5" opacity="0.65" />
+
+              <!-- 眼睛（朝上方看） -->
+              <ellipse cx="-13" cy="-25" rx="3.2" ry="4" fill="#3b2314" />
+              <circle cx="-12" cy="-26.5" r="1.2" fill="#ffffff" />
+              <ellipse cx="13" cy="-25" rx="3.2" ry="4" fill="#3b2314" />
+              <circle cx="14" cy="-26.5" r="1.2" fill="#ffffff" />
+
+              <!-- 微笑嘴巴（朝上方） -->
+              <path d="M -6 -29 Q 0 -34 6 -29" fill="none" stroke="#d97757" stroke-width="2.2" stroke-linecap="round" />
+
+              <!-- 深棕色捲曲頭髮（覆蓋頭頂與後方，留出可愛的M型瀏海） -->
+              <path d="M -32 -12 
+                       C -34 -24, -22 -24, -14 -16 
+                       Q -6 -10, 0 -18 
+                       Q 6 -10, 14 -16 
+                       C 22 -24, 34 -24, 32 -12 
+                       C 35 8, 22 24, 0 24 
+                       C -22 24, -35 8, -32 -12 Z" fill="#4a2c18" />
+              <!-- 頭髮高光紋理 -->
+              <path d="M -16 6 Q -6 14 4 6" fill="none" stroke="#633c22" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+              <path d="M -10 -4 Q 0 4 12 -4" fill="none" stroke="#633c22" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+
+              <!-- 左側丸子頭與黃色點點蝴蝶結 -->
+              <g transform="translate(-31, 10) rotate(-35)">
+                <circle cx="0" cy="8" r="10" fill="#4a2c18" />
+                <!-- 蝴蝶結 -->
+                <path d="M 0 0 L -11 -6 L -11 6 Z" fill="#facc15" stroke="#eab308" stroke-width="1"/>
+                <path d="M 0 0 L 11 -6 L 11 6 Z" fill="#facc15" stroke="#eab308" stroke-width="1"/>
+                <circle cx="-6" cy="-1" r="1.3" fill="#ffffff"/>
+                <circle cx="6" cy="1" r="1.3" fill="#ffffff"/>
+                <rect x="-2.5" y="-3" width="5" height="6" rx="2" fill="#eab308"/>
+              </g>
+
+              <!-- 右側丸子頭與黃色點點蝴蝶結 -->
+              <g transform="translate(31, 10) rotate(35)">
+                <circle cx="0" cy="8" r="10" fill="#4a2c18" />
+                <!-- 蝴蝶結 -->
+                <path d="M 0 0 L -11 -6 L -11 6 Z" fill="#facc15" stroke="#eab308" stroke-width="1"/>
+                <path d="M 0 0 L 11 -6 L 11 6 Z" fill="#facc15" stroke="#eab308" stroke-width="1"/>
+                <circle cx="-6" cy="1" r="1.3" fill="#ffffff"/>
+                <circle cx="6" cy="-1" r="1.3" fill="#ffffff"/>
+                <rect x="-2.5" y="-3" width="5" height="6" rx="2" fill="#eab308"/>
+              </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 羅盤下方小提示：可直接點擊方向字 -->
+      <p id="click-hint-text" class="text-xs text-slate-400 font-medium mt-1">
+        💡 小提示：也可以直接點擊羅盤上的方向文字讓小朋友轉過去喔！
+      </p>
+    </div>
+
+    <!-- 右側操作控制面板 (佔 5 欄) -->
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      
+      <!-- 區塊 1：轉動人物方向（主要按鈕：向左/向右轉一個直角） -->
+      <section class="comic-card rounded-3xl p-4 sm:p-5 bg-white">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="w-7 h-7 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-black text-base">1</span>
+          <h2 id="panel-turn-title" class="text-lg font-black text-slate-800">轉動小朋友的方向</h2>
+        </div>
+
+        <!-- 直角轉向按鈕 (90度) -->
+        <div class="grid grid-cols-2 gap-3 mb-3">
+          <button onclick="turnCharacter(-90)" class="btn-bounce p-3.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-black shadow-md border-b-4 border-amber-600 flex flex-col items-center justify-center gap-1 cursor-pointer">
+            <span class="text-2xl">↺</span>
+            <span id="btn-turn-left-90" class="text-base sm:text-lg leading-tight">向左轉一個直角</span>
+            <span id="sub-turn-left-90" class="text-xs font-bold text-amber-900 bg-amber-300/70 px-2 py-0.5 rounded-full">逆時針 90°</span>
+          </button>
+
+          <button onclick="turnCharacter(90)" class="btn-bounce p-3.5 rounded-2xl bg-sky-400 hover:bg-sky-500 text-slate-900 font-black shadow-md border-b-4 border-sky-600 flex flex-col items-center justify-center gap-1 cursor-pointer">
+            <span class="text-2xl">↻</span>
+            <span id="btn-turn-right-90" class="text-base sm:text-lg leading-tight">向右轉一個直角</span>
+            <span id="sub-turn-right-90" class="text-xs font-bold text-sky-950 bg-sky-300/70 px-2 py-0.5 rounded-full">順時針 90°</span>
+          </button>
+        </div>
+
+        <!-- 輔助微調按鈕 (45度 / 半個直角，方便練習8個方向) -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="turnCharacter(-45)" class="btn-bounce py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border-2 border-amber-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>↶</span>
+            <span id="btn-turn-left-45">向左轉半個直角 (45°)</span>
+          </button>
+          <button onclick="turnCharacter(45)" class="btn-bounce py-2 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border-2 border-sky-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>↷</span>
+            <span id="btn-turn-right-45">向右轉半個直角 (45°)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 區塊 2：選擇 (___) 方在上方 -->
+      <section class="comic-card rounded-3xl p-4 sm:p-5 bg-white">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-black text-base">2</span>
+            <h2 id="panel-top-title" class="text-lg font-black text-slate-800">
+              選擇（<span id="title-blank-dir" class="text-emerald-600 underline decoration-2 underline-offset-4 px-1">北</span>）方在上方
+            </h2>
+          </div>
+
+          <!-- 下拉選單快速選擇 -->
+          <select id="top-direction-select" onchange="selectTopDirection(Number(this.value))" aria-label="選擇上方方向" class="px-3 py-1.5 rounded-xl border-2 border-emerald-400 bg-emerald-50 text-emerald-900 font-black text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer">
+            <!-- 由 JS 動態產生選項 -->
+          </select>
+        </div>
+
+        <p id="panel-top-desc" class="text-xs sm:text-sm text-slate-500 mb-3 font-medium">
+          點擊下方按鈕或下拉選單，把指定的方向轉到地圖的正上方：
+        </p>
+
+        <!-- 8個方向選擇網格 -->
+        <div id="top-direction-buttons" class="grid grid-cols-4 gap-2">
+          <!-- 由 JS 動態產生 8 個方向按鈕 -->
+        </div>
+      </section>
+
+      <!-- 區塊 3：圖例說明 -->
+      <section class="rounded-2xl p-3.5 bg-slate-100/90 border-2 border-slate-200 flex flex-wrap items-center justify-around gap-2 text-xs sm:text-sm font-bold text-slate-600">
+        <div class="flex items-center gap-1.5">
+          <span class="inline-block w-5 h-1 bg-red-600 rounded"></span>
+          <span id="legend-red" class="text-red-600">紅線紅字：面向的方向</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="inline-block w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-b-[10px] border-b-slate-900"></span>
+          <span id="legend-north">黑箭頭：永遠指向北方</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-orange-600 font-black">➔</span>
+          <span id="legend-arc" class="text-orange-600">橘色弧線：轉動方向</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    /**
+     * 8個方向資料定義（順時針排列，0° 為北）
+     */
+    const DIRECTIONS = [
+      { id: 'N',  angle: 0,   zh: '北',   zhFull: '北方',   en: 'N',  enFull: 'North (N)' },
+      { id: 'NE', angle: 45,  zh: '東北', zhFull: '東北方', en: 'NE', enFull: 'North-East (NE)' },
+      { id: 'E',  angle: 90,  zh: '東',   zhFull: '東方',   en: 'E',  enFull: 'East (E)' },
+      { id: 'SE', angle: 135, zh: '東南', zhFull: '東南方', en: 'SE', enFull: 'South-East (SE)' },
+      { id: 'S',  angle: 180, zh: '南',   zhFull: '南方',   en: 'S',  enFull: 'South (S)' },
+      { id: 'SW', angle: 225, zh: '西南', zhFull: '西南方', en: 'SW', enFull: 'South-West (SW)' },
+      { id: 'W',  angle: 270, zh: '西',   zhFull: '西方',   en: 'W',  enFull: 'West (W)' },
+      { id: 'NW', angle: 315, zh: '西北', zhFull: '西北方', en: 'NW', enFull: 'North-West (NW)' }
+    ];
+
+    /**
+     * 應用程式狀態
+     * - lang: 'zh' | 'en'
+     * - facingIndex: 0..7 (小女孩面向的地理方向索引，預設 0 = 北)
+     * - topIndex: 0..7 (目前位於正上方的地理方向索引，預設 0 = 北)
+     * - compassVisualAngle: 羅盤累積旋轉角度 (deg)，確保旋轉走最短路徑
+     * - girlVisualAngle: 小女孩累積旋轉角度 (deg)，確保旋轉方向與按鈕一致
+     * - turnArcs: Array<{ fromIndex, toIndex, deltaDeg, turnId }>
+     *   連續同方向轉動時會累積多個尖嘴箭頭（例如連續3次左轉會有3個尖嘴）；
+     *   若反向轉動（走回頭路）或累積轉動超過一圈，則清除舊箭頭，只保留新的轉向尖嘴。
+     */
+    let state = {
+      lang: 'zh',
+      facingIndex: 0,
+      topIndex: 0,
+      compassVisualAngle: 0,
+      girlVisualAngle: 0,
+      turnArcs: [],
+      turnCounter: 0
+    };
+
+    const CENTER = 250;
+    const RAY_START = 38;
+    const RAY_END = 152;
+    const LABEL_RADIUS = 192;
+    const ARC_RADIUS = 114;
+
+    /**
+     * 初始化 SVG 羅盤放射線、文字標籤與右側方向選擇按鈕
+     */
+    function init() {
+      buildCompassElements();
+      buildTopDirectionControls();
+      updateUI(false, false);
+    }
+
+    /**
+     * 建立 8 條方向放射線與 8 個文字標籤
+     */
+    function buildCompassElements() {
+      const raysContainer = document.getElementById('rays-container');
+      const labelsContainer = document.getElementById('labels-container');
+      raysContainer.innerHTML = '';
+      labelsContainer.innerHTML = '';
+
+      DIRECTIONS.forEach((dir, idx) => {
+        const rad = (dir.angle - 90) * (Math.PI / 180);
+        const x1 = CENTER + RAY_START * Math.cos(rad);
+        const y1 = CENTER + RAY_START * Math.sin(rad);
+        const x2 = CENTER + RAY_END * Math.cos(rad);
+        const y2 = CENTER + RAY_END * Math.sin(rad);
+
+        // 建立方向放射線
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('id', `ray-${idx}`);
+        line.setAttribute('x1', x1.toFixed(2));
+        line.setAttribute('y1', y1.toFixed(2));
+        line.setAttribute('x2', x2.toFixed(2));
+        line.setAttribute('y2', y2.toFixed(2));
+        line.setAttribute('stroke', '#1e293b');
+        line.setAttribute('stroke-width', '3');
+        line.setAttribute('stroke-linecap', 'round');
+        raysContainer.appendChild(line);
+
+        // 如果是北方 (idx === 0)，加上永遠指向北方的黑色實心三角形箭頭
+        if (idx === 0) {
+          const arrowTipY = CENTER - RAY_END - 14;
+          const arrowBaseY = CENTER - RAY_END + 2;
+          const northArrow = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+          northArrow.setAttribute('id', 'north-black-arrow');
+          northArrow.setAttribute('points', `${CENTER},${arrowTipY} ${CENTER - 8},${arrowBaseY} ${CENTER + 8},${arrowBaseY}`);
+          northArrow.setAttribute('fill', '#0f172a');
+          raysContainer.appendChild(northArrow);
+        }
+
+        // 建立可點擊的文字標籤群組
+        const labelGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        labelGroup.setAttribute('id', `label-group-${idx}`);
+        labelGroup.setAttribute('class', 'cursor-pointer transition-transform duration-300');
+        labelGroup.addEventListener('click', () => handleLabelClick(idx));
+
+        // 擴大點擊感應區的透明圓形
+        const hitCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        hitCircle.setAttribute('cx', '0');
+        hitCircle.setAttribute('cy', '0');
+        hitCircle.setAttribute('r', '28');
+        hitCircle.setAttribute('fill', 'transparent');
+
+        // 方向文字
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('id', `label-text-${idx}`);
+        text.setAttribute('x', '0');
+        text.setAttribute('y', '0');
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('dominant-baseline', 'central');
+        text.setAttribute('font-size', '26');
+        text.setAttribute('font-weight', '700');
+        text.setAttribute('fill', '#64748b');
+        text.textContent = dir.zh;
+
+        labelGroup.appendChild(hitCircle);
+        labelGroup.appendChild(text);
+        labelsContainer.appendChild(labelGroup);
+      });
+    }
+
+    /**
+     * 建立右側「選擇 (___) 方在上方」的下拉選單與 8 個方向按鈕
+     */
+    function buildTopDirectionControls() {
+      const selectEl = document.getElementById('top-direction-select');
+      const gridEl = document.getElementById('top-direction-buttons');
+      selectEl.innerHTML = '';
+      gridEl.innerHTML = '';
+
+      DIRECTIONS.forEach((dir, idx) => {
+        const label = state.lang === 'zh' ? dir.zh : dir.en;
+
+        // 下拉選單選項
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = state.lang === 'zh' ? `${dir.zh}方在上方` : `${dir.en} at Top`;
+        if (idx === state.topIndex) opt.selected = true;
+        selectEl.appendChild(opt);
+
+        // 網格按鈕
+        const btn = document.createElement('button');
+        btn.id = `top-btn-${idx}`;
+        btn.type = 'button';
+        btn.onclick = () => selectTopDirection(idx);
+        btn.className = 'btn-bounce py-2.5 px-2 rounded-xl font-black text-sm sm:text-base border-2 transition-colors cursor-pointer';
+        btn.textContent = label;
+        gridEl.appendChild(btn);
+      });
+    }
+
+    /**
+     * 計算最短旋轉角度，避免羅盤轉一整圈
+     */
+    function getShortestTargetAngle(currentAngle, targetNormalizedAngle) {
+      const currentMod = ((currentAngle % 360) + 360) % 360;
+      let diff = targetNormalizedAngle - currentMod;
+      if (diff > 180) diff -= 360;
+      if (diff < -180) diff += 360;
+      return currentAngle + diff;
+    }
+
+    /**
+     * 操控小女孩轉向（deltaDeg: -90, +90, -45, +45）
+     * - 將轉向軌跡視為「方向向量堆疊（stack）」：
+     *   1. 若與上一段轉向同方向（且總累積角度不超過 360°），直接疊加新的尖嘴弧線（例如連續3次左轉會有3個尖嘴）。
+     *   2. 若往回轉（與上一段方向相反），只會逐段抵銷/取消被回轉影響到的舊尖嘴；
+     *      若回轉角度小於上一段（例如先左轉 90°，再右轉 45°），則將被部分回轉的那段縮短為未被影響的剩餘部分（保留舊方向尖嘴），
+     *      同時在本次回轉的區間畫上新的反向尖嘴弧線；未被回轉影響到的更早舊尖嘴全部照用保留。
+     */
+    function turnCharacter(deltaDeg) {
+      const steps = deltaDeg / 45;
+      const oldFacingIndex = state.facingIndex;
+      const newFacingIndex = (oldFacingIndex + steps + 8) % 8;
+
+      state.facingIndex = newFacingIndex;
+      state.girlVisualAngle += deltaDeg;
+      state.turnCounter += 1;
+
+      const newArc = {
+        fromIndex: oldFacingIndex,
+        toIndex: newFacingIndex,
+        deltaDeg: deltaDeg,
+        turnId: state.turnCounter,
+        isBacktrack: false
+      };
+
+      // 先清除先前標記為「回轉指示」的臨時單次箭頭，保留主軌跡堆疊
+      let mainArcs = state.turnArcs.filter(arc => !arc.isBacktrack);
+      const lastArc = mainArcs.length > 0 ? mainArcs[mainArcs.length - 1] : null;
+
+      if (lastArc && Math.sign(lastArc.deltaDeg) !== Math.sign(deltaDeg)) {
+        // 往回轉動：抵銷被回轉影響到的角度區間，未被影響的部分照用舊的橙色尖嘴
+        let remainingCancelDeg = Math.abs(deltaDeg);
+
+        while (remainingCancelDeg > 0 && mainArcs.length > 0) {
+          const topArc = mainArcs[mainArcs.length - 1];
+          // 只抵銷與本次反向的區段
+          if (Math.sign(topArc.deltaDeg) === Math.sign(deltaDeg)) break;
+
+          const topAbsDeg = Math.abs(topArc.deltaDeg);
+          if (topAbsDeg <= remainingCancelDeg) {
+            // 整段都被回轉覆蓋，移除這一段舊尖嘴
+            remainingCancelDeg -= topAbsDeg;
+            mainArcs.pop();
+          } else {
+            // 只有後半段被回轉影響（例如原本左轉 90°，現在右轉 45°），前半段 45° 沒有被影響，照用舊方向的尖嘴
+            const keptAbsDeg = topAbsDeg - remainingCancelDeg;
+            const sign = Math.sign(topArc.deltaDeg);
+            const keptSteps = (keptAbsDeg / 45) * sign;
+            topArc.deltaDeg = keptAbsDeg * sign;
+            topArc.toIndex = (topArc.fromIndex + keptSteps + 8) % 8;
+            remainingCancelDeg = 0;
+          }
+        }
+
+        if (remainingCancelDeg > 0) {
+          // 回轉角度超過了原本所有舊軌跡（例如原本右轉 90°，現在向左轉 180° 或先無軌跡再轉）
+          // 超出的淨轉向部分成為新的主軌跡方向
+          const netSign = Math.sign(deltaDeg);
+          const netSteps = (remainingCancelDeg / 45) * netSign;
+          const netFromIndex = (newFacingIndex - netSteps + 8) % 8;
+          mainArcs.push({
+            fromIndex: netFromIndex,
+            toIndex: newFacingIndex,
+            deltaDeg: remainingCancelDeg * netSign,
+            turnId: state.turnCounter,
+            isBacktrack: false
+          });
+        } else {
+          // 在本次回轉的區間顯示新的回轉尖嘴，同時保留未被影響到的舊尖嘴
+          newArc.isBacktrack = true;
+          mainArcs.push(newArc);
+        }
+
+        state.turnArcs = mainArcs;
+      } else {
+        // 同方向連續轉動（或首次轉動）
+        const accumulatedDeg = mainArcs.reduce((sum, item) => sum + Math.abs(item.deltaDeg), 0);
+        if (accumulatedDeg + Math.abs(deltaDeg) <= 360) {
+          mainArcs.push(newArc);
+          state.turnArcs = mainArcs;
+        } else {
+          // 若同一方向累積超過 360° 一整圈，重新從本次開始計算
+          state.turnArcs = [newArc];
+        }
+      }
+
+      updateUI(true, true);
+    }
+
+    /**
+     * 直接點擊羅盤上的某個方向字，讓小女孩轉向該方向
+     */
+    function handleLabelClick(targetIdx) {
+      if (targetIdx === state.facingIndex) return;
+      let diffSteps = (targetIdx - state.facingIndex + 8) % 8;
+      if (diffSteps > 4) diffSteps -= 8;
+      turnCharacter(diffSteps * 45);
+    }
+
+    /**
+     * 選擇某個方向位於地圖正上方（選擇 ___ 方在上方）
+     */
+    function selectTopDirection(newTopIdx) {
+      if (newTopIdx === state.topIndex) return;
+      state.topIndex = newTopIdx;
+
+      // 羅盤需要逆時針旋轉 newTopIdx * 45 度，讓指定方向轉到正上方 (0°)
+      const targetCompassAngle = (-newTopIdx * 45 + 360) % 360;
+      state.compassVisualAngle = getShortestTargetAngle(state.compassVisualAngle, targetCompassAngle);
+
+      // 小女孩維持面向原本的地理方向，因此她的螢幕角度 = (facingIndex - topIndex) * 45
+      const targetGirlScreenAngle = ((state.facingIndex - state.topIndex) * 45 + 360) % 360;
+      state.girlVisualAngle = getShortestTargetAngle(state.girlVisualAngle, targetGirlScreenAngle);
+
+      updateUI(true, false);
+    }
+
+    /**
+     * 切換繁體中文 / 英文縮寫
+     */
+    function toggleLanguage() {
+      state.lang = state.lang === 'zh' ? 'en' : 'zh';
+      buildTopDirectionControls();
+      updateUI(false, false);
+    }
+
+    /**
+     * 重設功能：人的面向和北方都向上，並清空轉向尖嘴箭頭
+     */
+    function resetAll() {
+      state.facingIndex = 0;
+      state.topIndex = 0;
+      state.turnArcs = [];
+
+      state.compassVisualAngle = getShortestTargetAngle(state.compassVisualAngle, 0);
+      state.girlVisualAngle = getShortestTargetAngle(state.girlVisualAngle, 0);
+
+      updateUI(true, false);
+    }
+
+    /**
+     * 繪製橘紅色轉向弧形箭頭（帶尖嘴）
+     * - 同方向連續轉動時會顯示多個弧形尖嘴箭頭（如 3 次左轉即顯示 3 個尖嘴）
+     * - 反向轉回時只顯示最新一次的轉向尖嘴箭頭
+     * @param {boolean} replayDrawAnim - 是否為最新一段弧線播放描邊繪製動畫
+     */
+    function renderTurnArc(replayDrawAnim = false) {
+      const arcGroup = document.getElementById('turn-arc-group');
+      arcGroup.innerHTML = '';
+
+      if (!state.turnArcs || state.turnArcs.length === 0) {
+        return;
+      }
+
+      state.turnArcs.forEach((arc, index) => {
+        const { fromIndex, deltaDeg } = arc;
+        const isLatest = index === state.turnArcs.length - 1;
+
+        // 根據目前位於正上方的方向 (state.topIndex) 換算起點與終點的螢幕角度
+        const fromScreenAngle = ((fromIndex - state.topIndex) * 45 + 360) % 360;
+        const toScreenAngle = fromScreenAngle + deltaDeg;
+
+        // 將角度轉換為 SVG 弧度（0° 在正上方，順時針增加）
+        const startRad = (fromScreenAngle - 90) * (Math.PI / 180);
+        const endRad = (toScreenAngle - 90) * (Math.PI / 180);
+
+        // 稍微內縮角度（起點內縮 2°、終點內縮 4°），讓連續多段弧線的尖嘴與下一段起點清晰分明、不重疊遮擋
+        const startTrimRad = (deltaDeg > 0 ? 2.0 : -2.0) * (Math.PI / 180);
+        const endTrimRad = (deltaDeg > 0 ? -4.0 : 4.0) * (Math.PI / 180);
+
+        const adjustedStartRad = startRad + startTrimRad;
+        const adjustedEndRad = endRad + endTrimRad;
+
+        const x1 = CENTER + ARC_RADIUS * Math.cos(adjustedStartRad);
+        const y1 = CENTER + ARC_RADIUS * Math.sin(adjustedStartRad);
+        const x2 = CENTER + ARC_RADIUS * Math.cos(adjustedEndRad);
+        const y2 = CENTER + ARC_RADIUS * Math.sin(adjustedEndRad);
+
+        const largeArcFlag = Math.abs(deltaDeg) > 180 ? 1 : 0;
+        const sweepFlag = deltaDeg > 0 ? 1 : 0; // 1 = 順時針, 0 = 逆時針
+
+        const d = `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${ARC_RADIUS} ${ARC_RADIUS} 0 ${largeArcFlag} ${sweepFlag} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+
+        const newArcPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        newArcPath.setAttribute('d', d);
+        newArcPath.setAttribute('fill', 'none');
+        newArcPath.setAttribute('stroke', '#ea580c');
+        newArcPath.setAttribute('stroke-width', '4.2');
+        newArcPath.setAttribute('stroke-linecap', 'round');
+        newArcPath.setAttribute('marker-end', 'url(#turn-arrowhead)');
+
+        if (replayDrawAnim && isLatest) {
+          const arcLength = Math.abs(deltaDeg) * (Math.PI / 180) * ARC_RADIUS;
+          newArcPath.style.setProperty('--arc-len', `${arcLength.toFixed(1)}`);
+          newArcPath.classList.add('arc-draw-animate');
+        }
+
+        arcGroup.appendChild(newArcPath);
+      });
+    }
+
+    /**
+     * 更新整體畫面與所有文字/顏色/旋轉狀態
+     */
+    function updateUI(animate = true, replayArcAnim = false) {
+      const isZh = state.lang === 'zh';
+      const facingDir = DIRECTIONS[state.facingIndex];
+      const topDir = DIRECTIONS[state.topIndex];
+
+      // 1. 更新介面語言文字
+      document.getElementById('app-title').textContent = isZh
+        ? '小四數學：8個方向學習工具'
+        : 'P4 Maths: 8 Compass Directions';
+      document.getElementById('app-subtitle').textContent = isZh
+        ? '點擊按鈕轉動小朋友，觀察方向與紅線變化！'
+        : 'Turn the character and observe the red direction line!';
+      document.getElementById('lang-btn-text').textContent = isZh
+        ? '切換：英文縮寫 (N, NE...)'
+        : 'Switch: 繁體中文 (北, 東北...)';
+      document.getElementById('reset-btn-text').textContent = isZh ? '重設' : 'Reset';
+
+      document.getElementById('status-top-label').textContent = isZh ? '現在上方是：' : 'Top is:';
+      document.getElementById('status-top-value').textContent = isZh ? topDir.zhFull : topDir.enFull;
+      document.getElementById('status-facing-label').textContent = isZh ? '小朋友面向：' : 'Facing:';
+      document.getElementById('status-facing-value').textContent = isZh ? facingDir.zhFull : facingDir.enFull;
+
+      document.getElementById('top-indicator-text').textContent = isZh ? '上方 (Top)' : 'Top';
+      document.getElementById('click-hint-text').textContent = isZh
+        ? '💡 小提示：也可以直接點擊羅盤上的方向文字讓小朋友轉過去喔！'
+        : '💡 Tip: You can also click any direction label on the compass!';
+
+      document.getElementById('panel-turn-title').textContent = isZh ? '轉動小朋友的方向' : 'Turn the Character';
+      document.getElementById('btn-turn-left-90').textContent = isZh ? '向左轉一個直角' : 'Turn Left 1 Right Angle';
+      document.getElementById('sub-turn-left-90').textContent = isZh ? '逆時針 90°' : 'Anti-clockwise 90°';
+      document.getElementById('btn-turn-right-90').textContent = isZh ? '向右轉一個直角' : 'Turn Right 1 Right Angle';
+      document.getElementById('sub-turn-right-90').textContent = isZh ? '順時針 90°' : 'Clockwise 90°';
+      document.getElementById('btn-turn-left-45').textContent = isZh ? '向左轉半個直角 (45°)' : 'Turn Left 45°';
+      document.getElementById('btn-turn-right-45').textContent = isZh ? '向右轉半個直角 (45°)' : 'Turn Right 45°';
+
+      const panelTopTitle = document.getElementById('panel-top-title');
+      if (isZh) {
+        panelTopTitle.innerHTML = `選擇（<span id="title-blank-dir" class="text-emerald-600 underline decoration-2 underline-offset-4 px-1">${topDir.zh}</span>）方在上方`;
+      } else {
+        panelTopTitle.innerHTML = `Select (<span id="title-blank-dir" class="text-emerald-600 underline decoration-2 underline-offset-4 px-1">${topDir.en}</span>) at Top`;
+      }
+
+      document.getElementById('panel-top-desc').textContent = isZh
+        ? '點擊下方按鈕或下拉選單，把指定的方向轉到地圖的正上方：'
+        : 'Choose a direction below to place it at the top:';
+
+      document.getElementById('legend-red').textContent = isZh ? '紅線紅字：面向的方向' : 'Red Line & Text: Facing Direction';
+      document.getElementById('legend-north').textContent = isZh ? '黑箭頭：永遠指向北方' : 'Black Arrow: Always North';
+      document.getElementById('legend-arc').textContent = isZh ? '橘色弧線：轉動方向' : 'Orange Arc: Turn Direction';
+
+      // 2. 更新羅盤線條與小女孩旋轉角度
+      const compassLinesGroup = document.getElementById('compass-lines-group');
+      const girlCharacter = document.getElementById('girl-character');
+
+      if (!animate) {
+        compassLinesGroup.classList.add('no-transition');
+        girlCharacter.classList.add('no-transition');
+      } else {
+        compassLinesGroup.classList.remove('no-transition');
+        girlCharacter.classList.remove('no-transition');
+      }
+
+      compassLinesGroup.style.transform = `rotate(${state.compassVisualAngle}deg)`;
+      girlCharacter.style.transform = `rotate(${state.girlVisualAngle}deg)`;
+
+      // 3. 更新 8 條線條顏色（面向的方向線為紅色加粗，其餘為深灰黑色）與 8 個文字標籤的位置及顏色
+      DIRECTIONS.forEach((dir, idx) => {
+        const isFacing = idx === state.facingIndex;
+        const rayEl = document.getElementById(`ray-${idx}`);
+        if (rayEl) {
+          rayEl.setAttribute('stroke', isFacing ? '#dc2626' : '#1e293b');
+          rayEl.setAttribute('stroke-width', isFacing ? '4.8' : '2.8');
+        }
+
+        // 計算文字標籤在螢幕上的位置（永遠保持正向水平可讀）
+        const screenAngle = ((idx - state.topIndex) * 45 + 360) % 360;
+        const rad = (screenAngle - 90) * (Math.PI / 180);
+        const lx = CENTER + LABEL_RADIUS * Math.cos(rad);
+        const ly = CENTER + LABEL_RADIUS * Math.sin(rad);
+
+        const labelGroup = document.getElementById(`label-group-${idx}`);
+        const labelText = document.getElementById(`label-text-${idx}`);
+        if (labelGroup && labelText) {
+          labelGroup.setAttribute('transform', `translate(${lx.toFixed(1)}, ${ly.toFixed(1)})`);
+          labelText.textContent = isZh ? dir.zh : dir.en;
+          labelText.setAttribute('fill', isFacing ? '#dc2626' : '#475569');
+          labelText.setAttribute('font-size', isFacing ? '31' : '25');
+          labelText.setAttribute('font-weight', isFacing ? '900' : '700');
+        }
+
+        // 更新右側「選擇上方方向」按鈕高亮狀態
+        const topBtn = document.getElementById(`top-btn-${idx}`);
+        if (topBtn) {
+          if (idx === state.topIndex) {
+            topBtn.className = 'btn-bounce py-2.5 px-2 rounded-xl font-black text-sm sm:text-base border-2 border-emerald-600 bg-emerald-500 text-white shadow-sm cursor-pointer';
+          } else {
+            topBtn.className = 'btn-bounce py-2.5 px-2 rounded-xl font-bold text-sm sm:text-base border-2 border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 cursor-pointer';
+          }
+        }
+      });
+
+      // 同步下拉選單值
+      const selectEl = document.getElementById('top-direction-select');
+      if (selectEl) {
+        selectEl.value = String(state.topIndex);
+      }
+
+      // 4. 繪製橘紅色轉向尖嘴弧線
+      renderTurnArc(replayArcAnim);
+    }
+
+    // 頁面載入完成後啟動初始化
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
